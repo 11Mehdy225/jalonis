@@ -159,6 +159,11 @@ export const cloudApi = {
     manageSubscription: async data => unwrap(await supabase.rpc('platform_admin_manage_subscription',data)),
     createPromotionCode: async data => unwrap(await supabase.rpc('platform_admin_create_promotion_code',data)),
     setPromotionCodeActive: async data => unwrap(await supabase.rpc('platform_admin_set_promotion_code_active',data)),
+    trainingOverview: async () => unwrap(await supabase.rpc('platform_admin_training_overview')),
+    createTrainingPartner: async data => unwrap(await supabase.rpc('platform_admin_create_training_partner',data)),
+    createTrainingSession: async data => unwrap(await supabase.rpc('platform_admin_create_training_session',data)),
+    addTrainingLearners: async data => unwrap(await supabase.rpc('platform_admin_add_training_learners',data)),
+    setTrainingSessionStatus: async data => unwrap(await supabase.rpc('platform_admin_set_training_session_status',data)),
     updateChannel: async (channel,data) => {
       const user=await currentUser()
       return unwrap(await supabase.from('notification_channel_settings').update({...data,updated_by:user.id,last_checked_at:new Date().toISOString()}).eq('channel',channel).select().single())

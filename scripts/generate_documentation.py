@@ -417,8 +417,11 @@ doc.add_heading("6.4 Essai et accès formation", level=2)
 for text in [
     "L’offre Découverte donne accès gratuitement à Kavelyo pendant 30 jours, sans renouvellement automatique.",
     "Après l’échéance et le délai de grâce, les données restent consultables et exportables, mais les modifications nécessitent un forfait payant.",
-    "L’offre partenaire PMP ATC donne accès à Personnel Pro pendant 183 jours pour 15 000 FCFA par apprenant.",
-    "Le cabinet limite les activations au nombre de places réglées et remet le code uniquement aux apprenants inscrits.",
+    "Une offre partenaire PMP peut donner accès à Personnel Pro pendant les dates exactes d’une session, avec un tarif indicatif de 15 000 FCFA par apprenant pour six mois.",
+    "Aucun code ATC n’est actif avant la signature de l’accord commercial avec le cabinet.",
+    "L’administrateur crée un partenaire et une session distincte par promotion, avec ses dates, son prix et son nombre de places.",
+    "Chaque apprenant est enregistré par nom et e-mail, reçoit un lien personnel et active automatiquement son espace en se connectant avec la même adresse.",
+    "La console administrateur suit les invitations, les activations et les places restantes pour chaque session.",
 ]: bullet(text)
 
 doc.add_heading("7 Gestion prédictive et planning", level=1)
@@ -449,7 +452,6 @@ for text in [
     "Après modification du planning, comparer chaque barre actuelle au trait fin de référence.",
 ]: numbered(text)
 
-page_break()
 doc.add_heading("8 Gestion Scrum", level=1)
 doc.add_heading("8.1 Configurer la gouvernance Scrum", level=2)
 p("Ouvrir Agile et Sprints puis Configurer. Le Product Goal exprime la cible durable du produit. La Definition of Done décrit les conditions de qualité communes qui rendent un incrément utilisable.")
@@ -498,7 +500,6 @@ for text in [
 doc.add_heading("9.3 Règle anti double saisie", level=2)
 p("La WBS décrit les engagements et livrables de pilotage. Le Product Backlog décrit la valeur et le travail émergent. Une User Story ne doit pas être recopiée comme activité détaillée dans le Gantt ; elle doit être liée à l’activité WBS qui porte son résultat.")
 
-page_break()
 doc.add_heading("10 Fournisseurs et achats", level=1)
 doc.add_heading("10.1 Qualifier un fournisseur", level=2)
 p("Ouvrir Fournisseurs et Achats puis Fournisseurs. Enregistrer la raison sociale, la catégorie, le type de prestation, les identifiants administratifs, les contacts, les conditions de paiement, le niveau de risque et un score de qualification sur 100. Le statut évolue de Prospect vers Qualifié ou Actif après vérification.")
@@ -516,7 +517,6 @@ p("Le contrat reprend le fournisseur, la consultation source, la période, le mo
 p("Lorsqu’un fichier est joint, Kavelyo le place dans le stockage sécurisé de l’espace cloud ou dans le coffre local Desktop. La date d’expiration alimente les alertes du tableau de bord Achats.")
 doc.add_heading("10.5 Évaluer la performance", level=2)
 p("Après une livraison, un jalon ou à la clôture du contrat, noter sur 100 la qualité, le respect des délais, la maîtrise des coûts, la conformité et la communication. La moyenne forme le score global et éclaire les futures consultations.")
-page_break()
 doc.add_heading("10.6 Documents du cycle fournisseur", level=2)
 p("Le registre documentaire rassemble les preuves nécessaires à la sélection, à l engagement, au contrôle de conformité et au paiement.")
 table(["Document", "Moment", "Contrôle principal"], [
@@ -528,7 +528,6 @@ table(["Document", "Moment", "Contrôle principal"], [
     ["Livraison et facture", "Exécution", "Service fait conformité montant et conditions de paiement."],
 ], [1.45, 1.45, 3.65])
 
-page_break()
 doc.add_heading("11 Risques équipe et réunions", level=1)
 doc.add_heading("11.1 Registre des risques", level=2)
 p("Chaque risque reçoit une probabilité et un impact de 1 à 5. Le score est leur produit. Un score de 15 ou plus est présenté comme critique dans l’interface. Le propriétaire suit la réponse et le statut.")
@@ -549,7 +548,6 @@ for text in [
     "Mettre à jour les dates réelles et l’avancement au même rythme que les revues de projet.",
 ]: bullet(text)
 
-page_break()
 doc.add_heading("12 Règles métier", level=1)
 table(["Identifiant", "Règle"], [
     ["RM 01", "Chaque objet appartient à un projet et est supprimé avec celui-ci."],
@@ -607,7 +605,6 @@ table(["Couche", "Technologie", "Responsabilité"], [
 ], [1.35, 1.55, 3.65])
 doc.add_heading("14.1 Emplacement des données", level=2)
 p("En mode Web ou Desktop connecté, les données sont stockées dans PostgreSQL et le stockage objet Supabase, avec isolation par espace. En mode Desktop local, kavelyo.sqlite et les pièces jointes sont conservés dans le dossier applicatif de l’utilisateur sur macOS ou Windows.")
-page_break()
 doc.add_heading("14.2 Organisation du code", level=2)
 table(["Dossier", "Contenu"], [
     ["electron", "Processus principal sécurité IPC migrations et accès SQLite."],
@@ -668,7 +665,6 @@ table(["Scénario", "Résultat attendu"], [
     ["Relancer l’application", "Les données sont retrouvées dans l’espace cloud ou la base locale choisie."],
 ], [2.3, 4.25])
 
-page_break()
 doc.add_heading("17 Évolutions restantes", level=1)
 table(["Priorité", "Évolution", "Valeur"], [
     ["P1", "Signature Windows, notarisation Apple et mises à jour signées", "Supprimer les avertissements et sécuriser la distribution."],
@@ -678,7 +674,6 @@ table(["Priorité", "Évolution", "Valeur"], [
     ["P3", "Applications mobiles natives", "Compléter l’interface Web responsive pour les usages terrain."],
 ], [0.75, 3.25, 2.55])
 
-page_break()
 doc.add_heading("18 Glossaire", level=1)
 table(["Terme", "Définition"], [
     ["Baseline", "Photographie des dates prévues utilisée comme référence de comparaison."],

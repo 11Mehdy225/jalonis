@@ -54,5 +54,13 @@ export const cloudAuth = {
     if(error)throw error
     return data
   },
+  activateTrainingInvitation: async token => {
+    const { data, error } = await supabase.rpc('activate_training_invitation',{p_token:token})
+    if(error)throw error
+    const {data:userData,error:userError}=await supabase.auth.getUser()
+    if(userError)throw userError
+    if(data?.workspace_id&&userData.user?.id)localStorage.setItem(`kavelyo-workspace:${userData.user.id}`,data.workspace_id)
+    return data
+  },
   onChange: callback => supabase.auth.onAuthStateChange((event, session) => callback(session,event)),
 }

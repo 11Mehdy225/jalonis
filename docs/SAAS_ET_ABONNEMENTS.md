@@ -66,12 +66,27 @@ Les observateurs en lecture seule et les fournisseurs externes ne consomment pas
 
 ### Offre partenaire formation PMP
 
-- accès Personnel Pro pendant six mois, soit 183 jours à compter de l’activation ;
-- tarif partenaire de 15 000 FCFA par apprenant pour toute la durée ;
-- code de cohorte `ATC`, remis uniquement aux apprenants inscrits ;
-- nombre d’activations limité au nombre de places réglées par le cabinet ;
+- accès Personnel Pro sur les dates exactes de chaque session de formation ;
+- tarif partenaire indicatif de 15 000 FCFA par apprenant pour une session de six mois ;
+- aucun code ATC n’est actif avant la signature d’un accord avec le cabinet ;
+- l’administrateur Kavelyo crée le partenaire, puis une session distincte pour chaque promotion ;
+- le nombre de comptes est limité aux places convenues pour la session ;
+- chaque apprenant est enregistré avec son nom et son adresse e-mail, puis reçoit un lien personnel ;
+- l’accès s’active automatiquement après création ou connexion du compte avec cette même adresse e-mail ;
+- chaque apprenant reçoit un espace de formation séparé et identifiable par le partenaire et la session ;
 - le cabinet peut intégrer ce coût dans les frais de formation ;
-- à la fin des six mois, les données restent consultables et l’apprenant choisit un abonnement pour continuer à les modifier.
+- à la date de fin de la session, les données restent consultables et l’apprenant choisit un abonnement pour continuer à les modifier.
+
+### Administration des partenaires de formation
+
+Dans **Administration SaaS → Partenaires de formation** :
+
+1. créer la fiche du cabinet uniquement après l’accord commercial ;
+2. créer une session avec son code interne, ses dates, son nombre de places et son prix par apprenant ;
+3. conserver la session en brouillon pendant la préparation, puis la passer à **Ouverte** lorsque les accès peuvent démarrer ;
+4. coller la liste nominative des apprenants au format `Nom, adresse@email` ;
+5. copier et transmettre à chaque apprenant son lien personnel ;
+6. suivre séparément les invitations prêtes, les comptes activés et les places restantes pour chaque promotion.
 
 ### Personnel Pro
 

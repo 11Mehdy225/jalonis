@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Cloud, HardDrive, LockKeyhole, Sparkles, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Cloud, GraduationCap, HardDrive, LockKeyhole, RefreshCw, Sparkles, ShieldCheck } from 'lucide-react'
 import { cloudAuth, isCloudConfigured } from '../../services/supabase'
 import { LEGAL_VERSION, LegalNotice, LegalTerms, Licenses, Privacy, SalesTerms, Support } from './legalContent'
 import '../../styles/auth.css'
@@ -31,6 +31,9 @@ export default function AuthGate({ children }) {
   const [authOpen, setAuthOpen] = useState(cloudDesktop)
   const [inviteSetup,setInviteSetup]=useState(()=>new URLSearchParams(window.location.search).get('invited')==='1')
   const [resetSetup,setResetSetup]=useState(()=>new URLSearchParams(window.location.search).get('reset')==='1')
+  const [trainingToken,setTrainingToken]=useState(()=>{const token=new URLSearchParams(window.location.search).get('training')||localStorage.getItem('kavelyo-training-token')||'';if(token)localStorage.setItem('kavelyo-training-token',token);return token})
+  const [trainingActivation,setTrainingActivation]=useState(()=>Boolean(new URLSearchParams(window.location.search).get('training')||localStorage.getItem('kavelyo-training-token')))
+  const [trainingError,setTrainingError]=useState('')
   const [publicPage,setPublicPage]=useState(()=>new URLSearchParams(window.location.search).get('page')||'')
   const openPublicPage=page=>{const url=new URL(window.location.href);url.searchParams.set('page',page);window.history.pushState({},'',url);setPublicPage(page)}
   const closePublicPage=()=>{const url=new URL(window.location.href);url.searchParams.delete('page');window.history.pushState({},'',url);setPublicPage('')}
@@ -50,18 +53,32 @@ export default function AuthGate({ children }) {
 
   useEffect(()=>{
     const parameters=new URLSearchParams(window.location.search)
-    const technical=['preview','reset','invited'].some(name=>parameters.has(name))
+    const technical=['preview','reset','invited','training'].some(name=>parameters.has(name))
     setMeta('meta[name="robots"]',technical?'noindex,nofollow':'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1')
-  },[preview,inviteSetup,resetSetup])
+  },[preview,inviteSetup,resetSetup,trainingToken])
+
+  useEffect(()=>{
+    if(!session||!trainingToken||localDesktop)return
+    let active=true
+    setTrainingActivation(true);setTrainingError('')
+    cloudAuth.activateTrainingInvitation(trainingToken).then(()=>{if(!active)return;localStorage.removeItem('kavelyo-training-token');const url=new URL(window.location.href);url.searchParams.delete('training');window.history.replaceState({},'',url);setTrainingToken('');setTrainingActivation(false)}).catch(reason=>{if(!active)return;setTrainingError(reason.message||'Impossible d’activer cette invitation de formation.');setTrainingActivation(false)})
+    return()=>{active=false}
+  },[session,trainingToken,localDesktop])
 
   if(desktop&&!desktopMode)return <DesktopModeScreen/>
   if(session&&inviteSetup)return <InvitationPasswordScreen onComplete={()=>{const url=new URL(window.location.href);url.searchParams.delete('invited');window.history.replaceState({},'',url);setInviteSetup(false)}}/>
   if(session&&resetSetup)return <ResetPasswordScreen onComplete={()=>{const url=new URL(window.location.href);url.searchParams.delete('reset');window.history.replaceState({},'',url);setResetSetup(false)}}/>
+  if(session&&trainingActivation)return <div className="auth-loading"><GraduationCap size={30}/><b>Activation de votre session de formation…</b></div>
+  if(session&&trainingError)return <TrainingInvitationError message={trainingError} onContinue={()=>{localStorage.removeItem('kavelyo-training-token');const url=new URL(window.location.href);url.searchParams.delete('training');window.history.replaceState({},'',url);setTrainingToken('');setTrainingError('')}} onRetry={()=>window.location.reload()}/>
   if (localDesktop || session || preview) return children
   if (checking) return <div className="auth-loading"><Sparkles size={30}/><b>Ouverture de votre espace Kavelyo…</b></div>
   if(publicPage)return <PublicPage page={publicPage} supportEmail={supportEmail} onBack={closePublicPage} onConnect={()=>{closePublicPage();setAuthOpen(true)}} onNavigate={openPublicPage}/>
   if (authOpen) return <AuthScreen cloudReady={isCloudConfigured} onBack={()=>{if(cloudDesktop){localStorage.removeItem('kavelyo-desktop-mode');window.location.reload()}else setAuthOpen(false)}} onPreview={openPreview} desktop={cloudDesktop} onPublicPage={openPublicPage}/>
   return <WelcomeScreen onConnect={() => setAuthOpen(true)} onPreview={openPreview} onPublicPage={openPublicPage}/>
+}
+
+function TrainingInvitationError({message,onContinue,onRetry}){
+  return <main className="invite-password-page"><section className="invite-password-card"><img src="./assets/kavelyo-logo.png" alt="Logo Kavelyo"/><span>INVITATION DE FORMATION</span><h1>Activation à vérifier</h1><p>{message}</p><div className="training-invite-actions"><button className="auth-submit" onClick={onRetry}><RefreshCw size={16}/>Réessayer</button><button className="auth-mode-back" onClick={onContinue}>Ouvrir mon espace sans cette invitation</button></div></section></main>
 }
 
 function DesktopModeScreen(){
