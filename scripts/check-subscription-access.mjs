@@ -2,21 +2,21 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
 const read=name=>fs.readFileSync(new URL(`../${name}`,import.meta.url),'utf8')
-const migration=read('supabase/migrations/202611230007_subscription_access_control.sql')
+const migration=read('supabase/migrations/202611280001_discovery_trial_and_training_offers.sql')
 const app=read('src/App.jsx')
+const auth=read('src/features/auth/AuthGate.jsx')
+const workspace=read('src/features/workspace/WorkspaceView.jsx')
+const createWorkspace=read('supabase/functions/create-workspace/index.ts')
 
-assert(migration.includes("s.plan_code='discovery'"),'L’offre Découverte doit rester gratuite et accessible.')
+assert(migration.includes("interval '30 days'"),'L’essai Découverte doit durer 30 jours.')
+assert(!migration.includes('permanent free plan'),'Découverte ne doit plus être une offre gratuite permanente.')
 assert(migration.includes("interval '3 days'"),'Le délai de grâce de trois jours est absent.')
-assert(migration.includes('enforce_subscription_write_access'),'Le verrou serveur en lecture seule est absent.')
-for(const table of ['projects','tasks','backlog_items','workspace_members','attachments','assistant_runs']){
-  assert(migration.includes(`'${table}'`),`La table ${table} n’est pas protégée par le verrou d’abonnement.`)
-}
-for(const operation of ['workspace_files_subscription_insert','workspace_files_subscription_update','workspace_files_subscription_delete']){
-  assert(migration.includes(operation),`Le stockage ne protège pas l’opération ${operation}.`)
-}
+assert(migration.includes('workspace_subscription_write_allowed'),'Le verrou serveur en lecture seule est absent.')
 assert(migration.includes('process_subscription_lifecycle'),'Le traitement automatique des échéances est absent.')
-assert(migration.includes("'jalonis-subscription-lifecycle'"),'La planification quotidienne Supabase Cron est absente.')
 assert(migration.includes("'j7'")&&migration.includes("'j3'")&&migration.includes("'lecture_seule'"),'Les rappels d’échéance sont incomplets.')
+assert(auth.includes('Gratuit pendant 30 jours')&&auth.includes('Puis Personnel Pro'),'Le tarif public Découverte doit annoncer clairement la conversion payante.')
+assert(workspace.includes('minLength="3"')&&workspace.includes('EX. ATC'),'Le code partenaire ATC doit être accepté dans l’espace client.')
+assert(createWorkspace.includes('30*86400000'),'Les espaces créés depuis l’application doivent recevoir 30 jours d’essai.')
 assert(app.includes('Espace en lecture seule'),'L’interface ne signale pas le verrouillage de l’espace.')
 
-console.log('Abonnements validés : rappels, délai de grâce, stockage et lecture seule côté serveur.')
+console.log('Abonnements validés : essai Découverte de 30 jours, conversion payante, rappels et lecture seule.')

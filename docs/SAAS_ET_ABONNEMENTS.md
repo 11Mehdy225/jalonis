@@ -2,7 +2,7 @@
 
 ## Échéance et protection des données
 
-- L’offre Découverte est gratuite et n’expire pas.
+- L’offre Découverte est un essai gratuit de 30 jours. Après l’échéance et le délai de grâce, l’espace reste consultable et exportable mais passe en lecture seule jusqu’au choix d’un forfait payant.
 - Les offres payantes déclenchent des rappels avant l’échéance (J-7, J-3 et le jour même).
 - Un délai de grâce de trois jours maintient toutes les fonctions actives après l’échéance.
 - Après ce délai, l’espace passe en lecture seule : consultation et export restent possibles, mais les créations, modifications, suppressions, invitations et téléversements sont bloqués côté serveur.
@@ -36,7 +36,7 @@ Ces tarifs constituent la grille de lancement en francs CFA. L’abonnement annu
 
 | Offre | Prix mensuel | Prix annuel | Utilisateurs | Cible |
 |---|---:|---:|---:|---|
-| Découverte | Gratuit | Gratuit | 1 | Découverte, deux projets personnels |
+| Découverte | Gratuit pendant 30 jours | — | 1 | Essai, deux projets personnels |
 | Personnel Pro | 5 000 FCFA | 50 000 FCFA | 1 | Chef de projet indépendant |
 | Équipe | 6 000 FCFA par membre actif | 60 000 FCFA par membre | 3 minimum | PME et équipes projet |
 | Business | 9 000 FCFA par membre actif | 90 000 FCFA par membre | 10 minimum | Organisations avec automatisations et assistance intelligente |
@@ -58,10 +58,20 @@ Les observateurs en lecture seule et les fournisseurs externes ne consomment pas
 
 ### Découverte
 
+- essai gratuit de 30 jours, sans renouvellement automatique ;
 - application Desktop locale ;
 - projets et stockage limités ;
 - planning, Scrum, risques et fournisseurs ;
 - aucun travail simultané.
+
+### Offre partenaire formation PMP
+
+- accès Personnel Pro pendant six mois, soit 183 jours à compter de l’activation ;
+- tarif partenaire de 15 000 FCFA par apprenant pour toute la durée ;
+- code de cohorte `ATC`, remis uniquement aux apprenants inscrits ;
+- nombre d’activations limité au nombre de places réglées par le cabinet ;
+- le cabinet peut intégrer ce coût dans les frais de formation ;
+- à la fin des six mois, les données restent consultables et l’apprenant choisit un abonnement pour continuer à les modifier.
 
 ### Personnel Pro
 

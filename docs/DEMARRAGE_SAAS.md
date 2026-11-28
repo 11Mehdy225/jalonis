@@ -79,7 +79,7 @@ Pour que l’expéditeur soit réellement affiché comme **Kavelyo**, activer **
 
 ## 5. Activer la facturation
 
-La table `subscriptions`, le catalogue d’offres, l’essai de 14 jours et les limites de projets sont prêts. L’écran **Espace & accès** affiche l’offre, les sièges, les projets consommés, l’échéance et l’historique des paiements.
+La table `subscriptions`, le catalogue d’offres, l’essai Découverte de 30 jours et les limites de projets sont prêts. L’écran **Espace & accès** affiche l’offre, les sièges, les projets consommés, l’échéance et l’historique des paiements.
 
 Kavelyo utilise un Checkout Flutterwave hébergé : les données de carte ne traversent jamais l’application. Créer dans Flutterwave les plans mensuels et annuels, puis conserver leurs identifiants. Commencer avec les clés de test.
 

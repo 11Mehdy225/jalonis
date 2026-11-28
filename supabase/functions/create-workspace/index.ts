@@ -29,7 +29,9 @@ Deno.serve(async request=>{
     createdId=workspace.id
     const {error:memberError}=await admin.from('workspace_members').insert({workspace_id:createdId,user_id:user.id,role:'Propriétaire',status:'Actif'})
     if(memberError)throw memberError
-    const {error:subscriptionError}=await admin.from('subscriptions').insert({workspace_id:createdId,plan_code:planCode,status:'trialing',seats,current_period_start:new Date().toISOString(),current_period_end:new Date(Date.now()+14*86400000).toISOString()})
+    const trialEnd=new Date(Date.now()+30*86400000).toISOString()
+    await admin.from('workspaces').update({trial_ends_at:trialEnd,subscription_status:'Essai'}).eq('id',createdId)
+    const {error:subscriptionError}=await admin.from('subscriptions').insert({workspace_id:createdId,plan_code:planCode,status:'trialing',seats,current_period_start:new Date().toISOString(),current_period_end:trialEnd,cancel_at_period_end:true})
     if(subscriptionError)throw subscriptionError
     await admin.from('audit_log').insert({workspace_id:createdId,actor_id:user.id,action:'workspace.created',entity_type:'workspace',entity_id:createdId,metadata:{account_type:accountType}})
     return json({ok:true,workspace_id:createdId})

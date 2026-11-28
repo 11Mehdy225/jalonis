@@ -413,6 +413,13 @@ table(["Mode", "À choisir lorsque", "Modules centraux"], [
     ["Scrum", "Le produit évolue par incréments et apprentissage fréquent.", "Agile et Sprints Équipe Réunions."],
     ["Hybride", "La gouvernance exige des jalons mais la réalisation fonctionne par sprints.", "Tous les modules avec liaison Story vers WBS."],
 ], [1.2, 3.25, 2.1])
+doc.add_heading("6.4 Essai et accès formation", level=2)
+for text in [
+    "L’offre Découverte donne accès gratuitement à Kavelyo pendant 30 jours, sans renouvellement automatique.",
+    "Après l’échéance et le délai de grâce, les données restent consultables et exportables, mais les modifications nécessitent un forfait payant.",
+    "L’offre partenaire PMP ATC donne accès à Personnel Pro pendant 183 jours pour 15 000 FCFA par apprenant.",
+    "Le cabinet limite les activations au nombre de places réglées et remet le code uniquement aux apprenants inscrits.",
+]: bullet(text)
 
 doc.add_heading("7 Gestion prédictive et planning", level=1)
 doc.add_heading("7.1 Créer une activité", level=2)

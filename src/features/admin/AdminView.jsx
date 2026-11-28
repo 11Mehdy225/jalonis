@@ -51,21 +51,23 @@ function Metric({icon:Icon,label,value,note}){return <article className="card"><
 
 function PromotionManager({plans,rows,busy,onCreate,onToggle}){
   const eligible=plans.filter(plan=>plan.code!=='discovery'&&plan.code!=='enterprise')
-  const [form,setForm]=useState({p_code:'',p_label:'',p_plan_code:eligible[0]?.code||'personal_pro',p_duration_days:30,p_max_redemptions:'',p_valid_until:''})
+  const [form,setForm]=useState({p_code:'',p_label:'',p_plan_code:eligible[0]?.code||'personal_pro',p_duration_days:30,p_max_redemptions:'',p_valid_until:'',p_price_xof:0})
   const [saved,setSaved]=useState(false)
-  const submit=async event=>{event.preventDefault();await onCreate({...form,p_duration_days:Number(form.p_duration_days),p_max_redemptions:form.p_max_redemptions?Number(form.p_max_redemptions):null,p_valid_until:form.p_valid_until?new Date(`${form.p_valid_until}T23:59:59`).toISOString():null});setForm(current=>({...current,p_code:'',p_label:''}));setSaved(true);setTimeout(()=>setSaved(false),1800)}
+  const submit=async event=>{event.preventDefault();await onCreate({...form,p_duration_days:Number(form.p_duration_days),p_max_redemptions:form.p_max_redemptions?Number(form.p_max_redemptions):null,p_valid_until:form.p_valid_until?new Date(`${form.p_valid_until}T23:59:59`).toISOString():null,p_price_xof:Number(form.p_price_xof)||0});setForm(current=>({...current,p_code:'',p_label:'',p_price_xof:0}));setSaved(true);setTimeout(()=>setSaved(false),1800)}
+  const prepareAtc=()=>setForm({...form,p_code:'ATC',p_label:'Formation PMP · ATC',p_plan_code:'personal_pro',p_duration_days:183,p_price_xof:15000,p_max_redemptions:''})
   return <section className="card admin-promotions">
-    <header><div><TicketPercent size={19}/><span><h3>Codes promotionnels</h3><p>La durée commence au moment où un espace valide le code.</p></span></div><em>{rows.filter(row=>row.active).length} actif(s)</em></header>
+    <header><div><TicketPercent size={19}/><span><h3>Codes promotionnels</h3><p>La durée commence à l’activation. Pour un partenaire, limitez les utilisations au nombre de places payées.</p></span></div><button type="button" className="btn ghost" onClick={prepareAtc}>Préparer l’offre ATC</button><em>{rows.filter(row=>row.active).length} actif(s)</em></header>
     <form onSubmit={submit}>
-      <label>Code<input required minLength="4" maxLength="32" value={form.p_code} onChange={event=>setForm({...form,p_code:event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'')})} placeholder="LANCEMENT30"/></label>
+      <label>Code<input required minLength="3" maxLength="32" value={form.p_code} onChange={event=>setForm({...form,p_code:event.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g,'')})} placeholder="ATC"/></label>
       <label>Libellé<input value={form.p_label} onChange={event=>setForm({...form,p_label:event.target.value})} placeholder="Campagne de lancement"/></label>
       <label>Offre<select value={form.p_plan_code} onChange={event=>setForm({...form,p_plan_code:event.target.value})}>{eligible.map(plan=><option key={plan.code} value={plan.code}>{plan.name}</option>)}</select></label>
       <label>Durée (jours)<input required type="number" min="1" max="730" value={form.p_duration_days} onChange={event=>setForm({...form,p_duration_days:event.target.value})}/></label>
-      <label>Utilisations max<input type="number" min="1" value={form.p_max_redemptions} onChange={event=>setForm({...form,p_max_redemptions:event.target.value})} placeholder="Illimité"/></label>
+      <label>Prix par apprenant (FCFA)<input required type="number" min="0" step="500" value={form.p_price_xof} onChange={event=>setForm({...form,p_price_xof:event.target.value})}/></label>
+      <label>Places payées<input required type="number" min="1" value={form.p_max_redemptions} onChange={event=>setForm({...form,p_max_redemptions:event.target.value})} placeholder="Ex. 25"/></label>
       <label>Code valable jusqu’au<input type="date" value={form.p_valid_until} onChange={event=>setForm({...form,p_valid_until:event.target.value})}/></label>
       <button className="btn primary" disabled={busy==='promotion:create'}>{busy==='promotion:create'?'Création…':saved?'Code créé':'Créer le code'}</button>
     </form>
-    <div className="promotion-list">{rows.length?rows.map(row=><article key={row.id}><span><b>{row.code}</b><small>{row.label||row.plan_code} · {row.duration_days} jours à partir de l’activation</small></span><span><strong>{row.redemption_count||0}{row.max_redemptions?` / ${row.max_redemptions}`:''}</strong><small>utilisation(s)</small></span><span><strong>{row.valid_until?shortDate(row.valid_until):'Sans date limite'}</strong><small>validité du code</small></span><button className={row.active?'deactivate':'activate'} disabled={busy===`promotion:${row.id}`} onClick={()=>onToggle(row)}>{row.active?'Désactiver':'Réactiver'}</button></article>):<p className="promotion-empty">Aucun code créé pour le moment.</p>}</div>
+    <div className="promotion-list">{rows.length?rows.map(row=><article key={row.id}><span><b>{row.code}</b><small>{row.label||row.plan_code} · {row.duration_days} jours à partir de l’activation{Number(row.price_xof)>0?` · ${Number(row.price_xof).toLocaleString('fr-FR')} FCFA`:''}</small></span><span><strong>{row.redemption_count||0}{row.max_redemptions?` / ${row.max_redemptions}`:''}</strong><small>utilisation(s)</small></span><span><strong>{row.valid_until?shortDate(row.valid_until):'Sans date limite'}</strong><small>validité du code</small></span><button className={row.active?'deactivate':'activate'} disabled={busy===`promotion:${row.id}`} onClick={()=>onToggle(row)}>{row.active?'Désactiver':'Réactiver'}</button></article>):<p className="promotion-empty">Aucun code créé pour le moment.</p>}</div>
   </section>
 }
 
