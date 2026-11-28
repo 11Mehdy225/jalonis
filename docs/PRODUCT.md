@@ -16,7 +16,7 @@ Chaque objet métier peut être relié aux autres : une réunion produit une dé
 - **Pilotage humain** : les signaux reposent sur les affectations, la capacité et le temps déclarés, les blocages et les conflits. Kavelyo ne met pas en place de surveillance individuelle.
 - **Relations métier** : le chef de projet peut ajouter une liaison transversale, sa gravité, son domaine d’impact, son décalage et sa justification.
 
-## Feuille de route
+## Évolution du produit
 
 ### Version 0.1 — socle local
 
@@ -26,7 +26,7 @@ Portefeuille, charte, planning, équipe, risques, réunions et tableau de bord.
 
 WBS, jalons, dépendances FS/SS/FF/SF, chemin critique, Gantt, calendrier, baseline, charge des ressources et liaisons risques/réunions. Le socle de cette version est intégré.
 
-### Version 0.3 — pilotage intégré
+### Version 0.3 — pilotage intégré (réalisée)
 
 Budgets, coûts réels, EVM, changements, problèmes, décisions, notifications et rapports.
 
@@ -42,13 +42,13 @@ Chaque sprint possède un registre partagé pour le Sprint Planning, le Backlog 
 
 Qualification des fournisseurs, RFI, RFQ, RFP, appels d’offres, comparaison pondérée des offres, contrats, évaluations de performance et coffre documentaire local. Les consultations et contrats peuvent être liés aux activités WBS et aux risques.
 
-### Version 0.4 — humain et gouvernance
+### Version 0.4 — humain et gouvernance (réalisée)
 
 RACI, parties prenantes, engagement, conflits, compétences, charge et plans de communication.
 
-### Version 1.0 — commercialisation SaaS
+### Version 0.21 — plateforme Web et Desktop — intégrée
 
-Comptes personnels et organisations, abonnements par siège, application web, synchronisation Desktop, sauvegardes chiffrées, import/export, signature et notarisation Apple, tests automatisés et mises à jour sécurisées.
+Comptes personnels et organisations, rôles, application Web responsive, synchronisation, sauvegardes chiffrées, import/export, sécurité multi-espace, observabilité et parcours commerciaux. La signature et la notarisation des installateurs restent à finaliser avant une distribution Desktop grand public sans avertissement.
 
 ### Sauvegardes et portabilité — intégrées
 

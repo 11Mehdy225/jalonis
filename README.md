@@ -1,10 +1,10 @@
 # Kavelyo
 
-Application macOS et Windows locale de pilotage de projet, pensée pour relier les dimensions techniques, financières et humaines du cycle de vie d’un projet.
+Plateforme Web et Desktop de pilotage de projet, pensée pour relier les dimensions techniques, financières et humaines du cycle de vie d’un projet.
 
 Kavelyo est conçu et édité par **Ronna Group**. Copyright © 2026 Ronna Group. Tous droits réservés.
 
-La version 0.17 prépare la cible SaaS complète : authentification Supabase, récupération de mot de passe, espaces Personnel ou Organisation, collaboration en temps réel, base PostgreSQL isolée par organisation, stockage sécurisé, abonnements et interface commune avec les applications Desktop.
+La version 0.21 réunit l’authentification Supabase, la récupération de mot de passe, les espaces Personnel ou Organisation, la collaboration en temps réel, une base PostgreSQL isolée par espace, le stockage sécurisé, les rôles, les abonnements et une interface commune avec les applications Desktop.
 
 ## Version web
 
@@ -55,7 +55,7 @@ npm run build:win
 
 Le fichier d’installation `.exe` sera créé dans `release/`. Les versions de test ne sont pas encore signées numériquement.
 
-## Fonctionnalités du MVP
+## Fonctionnalités principales
 
 - Portefeuille de plusieurs projets
 - Tableau de bord et santé du projet
@@ -81,7 +81,12 @@ Le fichier d’installation `.exe` sera créé dans `release/`. Les versions de 
 - Équipe, rôles, compétences et disponibilités
 - Réunions, décisions et actions
 - Rapports imprimables, exports CSV et sauvegardes projet chiffrées par mot de passe
-- Stockage SQLite local et hors ligne
+- Budgets, coûts réels, valeur acquise et prévisions EVM
+- Registres RAID, changements, décisions, actions et chaîne d’impact
+- Parties prenantes, matrice influence/intérêt, RACI, communications et conflits
+- Comptes, espaces, invitations, rôles, commentaires, notifications et journal d’audit
+- Import Jira et restauration des sauvegardes projet
+- Stockage PostgreSQL cloud isolé par espace ou SQLite local et hors ligne
 
 ## Arborescence
 
@@ -112,6 +117,6 @@ Kavelyo/
 └── vite.config.js
 ```
 
-## Prochaines étapes
+## Évolutions restantes
 
-Les prochaines versions intégreront les sous-tâches repliables, les calendriers ouvrés, le nivellement automatique, les coûts réels et l’EVM, la matrice RACI, les bons de commande détaillés, le suivi des factures et paiements, les changements, les champs personnalisés, les sauvegardes exportables et les rapports PDF/Excel.
+Les prochaines versions se concentreront sur les sous-tâches repliables, le nivellement automatique, le cycle achats détaillé avec bons de commande, réceptions, factures et paiements, les champs personnalisés avancés, les applications mobiles natives et la signature complète des installateurs.
