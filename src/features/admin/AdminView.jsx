@@ -1,23 +1,21 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, BellRing, BookOpen, Building2, CalendarPlus, CircleDollarSign, Copy, Database, FolderKanban, GraduationCap, HardDrive, Mail, PauseCircle, PlayCircle, RefreshCw, ShieldCheck, TicketPercent, Trash2, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { AlertTriangle, BellRing, BookOpen, Building2, CalendarPlus, CircleDollarSign, Copy, FolderKanban, GraduationCap, Mail, PauseCircle, PlayCircle, RefreshCw, ShieldCheck, TicketPercent, TrendingUp, UserPlus, Users } from 'lucide-react'
 import MonitoringCenter from './MonitoringCenter'
 import PrivacyRequestsPanel from './PrivacyRequestsPanel'
-import Modal from '../../shared/Modal'
 import '../../styles/privacy-admin.css'
 
 const money=(amount,currency='XOF')=>new Intl.NumberFormat('fr-FR',{style:'currency',currency,maximumFractionDigits:currency==='XOF'?0:2}).format(Number(amount||0))
 const shortDate=value=>value?new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(value)):'—'
 
-export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onManageIncident,onPrivacyRequests,onManagePrivacyRequest,onManage,onCreatePromotion,onSetPromotionActive,onUpdateChannel,onTrainingOverview,onCreateTrainingPartner,onCreateTrainingSession,onAddTrainingLearners,onSetTrainingSessionStatus,onProjects,onDeleteProject}){
-  const [data,setData]=useState(null),[readiness,setReadiness]=useState(null),[training,setTraining]=useState(null),[projects,setProjects]=useState([]),[trainingError,setTrainingError]=useState(''),[query,setQuery]=useState(''),[projectQuery,setProjectQuery]=useState(''),[deleteTarget,setDeleteTarget]=useState(null),[notice,setNotice]=useState(''),[busy,setBusy]=useState(''),[error,setError]=useState('')
+export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onManageIncident,onPrivacyRequests,onManagePrivacyRequest,onManage,onCreatePromotion,onSetPromotionActive,onUpdateChannel,onTrainingOverview,onCreateTrainingPartner,onCreateTrainingSession,onAddTrainingLearners,onSetTrainingSessionStatus}){
+  const [data,setData]=useState(null),[readiness,setReadiness]=useState(null),[training,setTraining]=useState(null),[trainingError,setTrainingError]=useState(''),[query,setQuery]=useState(''),[busy,setBusy]=useState(''),[error,setError]=useState('')
   const load=async()=>{
     setBusy('load');setError('');setTrainingError('')
     try{
-      const [dashboardResult,readinessResult,trainingResult,projectsResult]=await Promise.allSettled([
+      const [dashboardResult,readinessResult,trainingResult]=await Promise.allSettled([
         onLoad(),
         onReadiness?.()||Promise.resolve(null),
-        onTrainingOverview?.()||Promise.resolve(null),
-        onProjects?.()||Promise.resolve([])
+        onTrainingOverview?.()||Promise.resolve(null)
       ])
       if(dashboardResult.status==='rejected')throw dashboardResult.reason
       setData(dashboardResult.value)
@@ -27,25 +25,20 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
         setTraining(null)
         setTrainingError('Le module des partenaires de formation est momentanément indisponible. Le reste de la console reste pleinement accessible.')
       }
-      if(projectsResult.status==='fulfilled')setProjects(projectsResult.value||[])
-      else setError(current=>current||'La liste des projets administrables est momentanément indisponible.')
     }catch(reason){setError(reason.message||'Impossible de charger la console.')}
     finally{setBusy('')}
   }
   useEffect(()=>{load()},[])
   const workspaces=useMemo(()=>{const needle=query.trim().toLowerCase();return (data?.workspaces||[]).filter(row=>!needle||[row.name,row.owner_name,row.owner_email,row.subscription_plan].some(value=>String(value||'').toLowerCase().includes(needle)))},[data,query])
-  const visibleProjects=useMemo(()=>{const needle=projectQuery.trim().toLowerCase();return projects.filter(row=>!needle||[row.name,row.code,row.workspace_name,row.owner_name,row.owner_email].some(value=>String(value||'').toLowerCase().includes(needle)))},[projects,projectQuery])
   const action=async(workspaceId,adminAction,extra={})=>{setBusy(`${workspaceId}:${adminAction}`);setError('');try{await onManage({target_workspace_id:workspaceId,admin_action:adminAction,...extra});await load()}catch(reason){setError(reason.message||'Action impossible.');setBusy('')}}
   const channel=async(row)=>{setBusy(`channel:${row.channel}`);setError('');try{await onUpdateChannel(row.channel,{enabled:!row.enabled});await load()}catch(reason){setError(reason.message||'Mise à jour impossible.');setBusy('')}}
   const createPromotion=async values=>{setBusy('promotion:create');setError('');try{await onCreatePromotion(values);await load()}catch(reason){setError(reason.message||'Impossible de créer ce code.');setBusy('');throw reason}}
   const togglePromotion=async row=>{setBusy(`promotion:${row.id}`);setError('');try{await onSetPromotionActive({p_code_id:row.id,p_active:!row.active});await load()}catch(reason){setError(reason.message||'Impossible de modifier ce code.');setBusy('')}}
   const trainingAction=async(type,callback,payload)=>{setBusy(`training:${type}`);setError('');try{await callback(payload);await load();return true}catch(reason){setError(reason.message||'Action impossible sur cette formation.');setBusy('');return false}}
-  const deleteProject=async confirmation=>{if(!deleteTarget)return;setBusy(`project:delete:${deleteTarget.id}`);setError('');try{const result=await onDeleteProject({action:'delete',project_id:deleteTarget.id,confirmation});setDeleteTarget(null);setNotice(`Le projet « ${result?.deleted_project?.name||deleteTarget.name} » et ses données ont été supprimés.`);await load()}catch(reason){setError(reason.message||'Impossible de supprimer ce projet.');setBusy('')}}
   if(!data)return <section className="card admin-loading"><RefreshCw className={busy?'spin':''}/><b>Chargement de la console Kavelyo…</b>{error&&<p>{error}</p>}</section>
   const metrics=data.metrics||{}
   return <div className="admin-page">
     {error&&<div className="app-error">{error}<button onClick={()=>setError('')}>×</button></div>}
-    {notice&&<div className="app-notice">{notice}<button onClick={()=>setNotice('')}>×</button></div>}
     <section className="admin-metrics">
       <Metric icon={CircleDollarSign} label="MRR estimé" value={money(metrics.mrr_xof)} note="revenu mensuel récurrent"/>
       <Metric icon={TrendingUp} label="Revenus sur 30 jours" value={money(metrics.revenue_30d_xof)} note={`${money(metrics.revenue_total_xof)} encaissés au total`}/>
@@ -66,21 +59,8 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
     <PromotionManager plans={plans} rows={data.promotion_codes||[]} busy={busy} onCreate={createPromotion} onToggle={togglePromotion}/>
     <section className="card admin-channels"><header><div><BellRing size={19}/><span><h3>Canaux de notification</h3><p>État opérationnel des rappels externes.</p></span></div><button className="btn ghost" onClick={load} disabled={Boolean(busy)}><RefreshCw size={15}/>Actualiser</button></header><div>{(data.channels||[]).map(row=><article key={row.channel}><i>{row.channel==='email'?<Mail/>:<BellRing/>}</i><span><b>{row.channel==='email'?'E-mail':'WhatsApp'} · {row.provider}</b><small>{row.configured?'Configuration serveur renseignée':'Clés du fournisseur à renseigner dans Supabase'} · {row.schedule_label||'Planification non définie'}</small></span><em className={row.configured?'ready':'waiting'}>{row.configured?'Configuré':'À configurer'}</em><button disabled={!row.configured||busy===`channel:${row.channel}`} onClick={()=>channel(row)}>{row.enabled?'Désactiver':'Activer'}</button></article>)}</div><footer><span>{metrics.pending_emails||0} e-mail(s) en attente · {metrics.failed_emails||0} en échec</span><span>{metrics.pending_whatsapp||0} WhatsApp en attente · {metrics.failed_whatsapp||0} en échec</span></footer></section>
     <section className="card admin-workspaces"><header><div><Building2 size={19}/><span><h3>Comptes et abonnements</h3><p>Activation, suspension et prolongation centralisées.</p></span></div><input type="search" placeholder="Rechercher un espace, un client…" value={query} onChange={event=>setQuery(event.target.value)}/></header><div className="admin-workspace-list">{workspaces.map(row=><WorkspaceRow key={row.id} row={row} plans={plans} busy={busy} onAction={action}/>)}</div></section>
-    <ProjectAdministration rows={visibleProjects} query={projectQuery} onQuery={setProjectQuery} onDelete={setDeleteTarget}/>
     {(data.recent_failures||[]).length>0&&<section className="card admin-failures"><h3>Paiements échoués récents</h3>{data.recent_failures.map(row=><div key={row.id}><span><b>{row.plan_code}</b><small>{row.provider} · {shortDate(row.created_at)}</small></span><strong>{money(row.amount,row.currency)}</strong><em>Échec</em></div>)}</section>}
-    {deleteTarget&&<ProjectDeletionModal project={deleteTarget} busy={busy===`project:delete:${deleteTarget.id}`} onClose={()=>!busy&&setDeleteTarget(null)} onConfirm={deleteProject}/>}
   </div>
-}
-
-function ProjectAdministration({rows,query,onQuery,onDelete}){
-  const size=value=>value>=1048576?`${(value/1048576).toFixed(1)} Mo`:value>=1024?`${Math.ceil(value/1024)} Ko`:`${value||0} o`
-  return <section className="card admin-projects"><header><div><FolderKanban size={19}/><span><h3>Gestion des projets</h3><p>Contrôlez le contenu avant toute suppression définitive.</p></span></div><input type="search" placeholder="Rechercher un projet, un espace…" value={query} onChange={event=>onQuery(event.target.value)}/></header><div className="admin-project-list">{rows.map(row=><article key={row.id}><div className="admin-project-identity"><i><FolderKanban size={18}/></i><span><b>{row.name}</b><small>{row.code||'Sans code'} · {row.methodology||'Méthode non définie'}</small><em>{row.workspace_name} · {row.owner_name||row.owner_email||'Propriétaire non renseigné'}</em></span></div><div className="admin-project-volume"><span><Database size={15}/><b>{Number(row.total_records||0)}</b><small>donnée(s)</small></span><span><HardDrive size={15}/><b>{Number(row.file_count||0)}</b><small>fichier(s) · {size(Number(row.storage_bytes||0))}</small></span></div><div className="admin-project-breakdown"><small>{row.task_count||0} tâche(s)</small><small>{row.backlog_count||0} backlog</small><small>{row.sprint_count||0} sprint(s)</small><small>{row.risk_count||0} risque(s)</small><small>{row.team_count||0} membre(s)</small></div><button type="button" className="admin-project-delete" onClick={()=>onDelete(row)}><Trash2 size={15}/>Supprimer</button></article>)}{!rows.length&&<p className="admin-project-empty">Aucun projet ne correspond à cette recherche.</p>}</div></section>
-}
-
-function ProjectDeletionModal({project,busy,onClose,onConfirm}){
-  const [confirmation,setConfirmation]=useState('')
-  const hasData=Number(project.total_records||0)>0||Number(project.file_count||0)>0
-  return <Modal title="Supprimer définitivement le projet" onClose={onClose}><div className="project-delete-dialog"><div className="project-delete-alert"><AlertTriangle size={24}/><span><b>{hasData?'Ce projet contient des données.':'Cette suppression est définitive.'}</b><p>« {project.name} » sera retiré de l’espace « {project.workspace_name} ». Cette action est irréversible.</p></span></div><div className="project-delete-summary"><span><b>{project.total_records||0}</b><small>donnée(s) liées</small></span><span><b>{project.file_count||0}</b><small>fichier(s)</small></span><span><b>{project.task_count||0}</b><small>tâche(s)</small></span><span><b>{project.backlog_count||0}</b><small>élément(s) backlog</small></span></div><p className="project-delete-scope">Seront supprimés : planning, backlog, sprints, risques, équipe, budgets, échanges, pièces jointes et toutes les autres données rattachées uniquement à ce projet. L’espace et les autres projets ne seront pas touchés.</p><label>Pour confirmer, saisissez <strong>SUPPRIMER</strong><input autoFocus value={confirmation} onChange={event=>setConfirmation(event.target.value)} placeholder="SUPPRIMER" autoComplete="off"/></label><footer><button type="button" className="btn ghost" onClick={onClose} disabled={busy}>Annuler</button><button type="button" className="btn project-delete-confirm" disabled={busy||confirmation!=='SUPPRIMER'} onClick={()=>onConfirm(confirmation)}>{busy?<RefreshCw className="spin" size={16}/>:<Trash2 size={16}/>}Supprimer définitivement</button></footer></div></Modal>
 }
 
 function ReadinessPanel({data}){

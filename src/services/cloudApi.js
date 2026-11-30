@@ -151,8 +151,6 @@ async function selectImages(multiple=true) {
 export const cloudApi = {
   admin: {
     dashboard: async () => unwrap(await supabase.rpc('platform_admin_dashboard')),
-    projects: async () => {const {data,error}=await supabase.functions.invoke('platform-admin-projects',{method:'GET'});if(error){let message=error.message;try{message=(await error.context?.json())?.error||message}catch{}throw new Error(message)}return data?.projects||[]},
-    deleteProject: async payload => {const {data,error}=await supabase.functions.invoke('platform-admin-projects',{body:payload});if(error){let message=error.message;try{message=(await error.context?.json())?.error||message}catch{}throw new Error(message)}if(data?.error)throw new Error(data.error);return data},
     readiness: async () => {const {data,error}=await supabase.functions.invoke('platform-readiness');if(error)throw error;return data},
     monitoring: async () => {const {data,error}=await supabase.functions.invoke('platform-monitoring',{method:'GET'});if(error)throw error;return data},
     manageIncident: async payload => {const {data,error}=await supabase.functions.invoke('platform-monitoring',{body:payload});if(error)throw error;return data},

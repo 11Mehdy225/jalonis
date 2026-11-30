@@ -69,6 +69,3 @@ verify_jwt = false
 
 [functions.whatsapp-webhook]
 verify_jwt = false
-
-[functions.platform-admin-projects]
-verify_jwt = false
