@@ -11,7 +11,6 @@ import WorkItemDetails from './features/projects/WorkItemDetails'
 import CustomFieldsView from './features/projects/CustomFieldsView'
 import { seedProjectTemplate } from './data/projectTemplates'
 import { jiraTargets } from './services/jiraImport'
-import { handoffList, handoffPriority, handoffProgress, handoffStatus, handoffTrace } from './services/kavelyoHandoff'
 import PrivacyCenter from './features/privacy/PrivacyCenter'
 import ProjectAccessManager from './features/workspace/ProjectAccessManager'
 import { trackTelemetry } from './services/telemetry'
@@ -150,79 +149,6 @@ export default function App() {
     }
     for(const issue of issues){const created=createdByKey.get(issue.key),parent=createdByKey.get(issue.epic_key||issue.parent_key);if(created?.target==='backlog_items'&&parent?.target==='backlog_items'&&parent.id!==created.id)await api.entities.update('backlog_items',created.id,{parent_epic_id:parent.id})}
     await loadProjects(false);setActiveId(project.id);setView('dashboard');await loadEntities(project.id);setNotice(`${issues.length} ticket(s) Jira importé(s) dans « ${project.name} ».`);return project
-  }
-  async function importProjectHandoff({handoff,logoFile}){
-    if(!permissions.createProject)return deny('Votre rôle ne permet pas d’importer un projet.')
-    const source=handoff.project,prefix=String(source.id||'PROJET').split('-')[0]||'PROJET'
-    const existingProject=projects.find(row=>row.code===prefix||String(row.description||'').includes(`Référence source : ${source.id}`))
-    const projectPayload={
-      name:source.name,code:prefix,methodology:'Hybride',
-      description:[source.problem,source.value_proposition,`Référence source : ${source.id}`,handoff.source_snapshot?.head_commit&&`Révision source : ${handoff.source_snapshot.head_commit}`].filter(Boolean).join('\n\n'),
-      objective:source.vision,product_goal:source.value_proposition,
-      success_criteria:source.readiness,
-      definition_done:'Les critères d’acceptation sont démontrés, les preuves sont consignées et les limites de simulation sont explicites.',
-      sponsor:source.sponsor||null,manager:source.owner||null,start_date:source.planned_start||null,end_date:source.planned_end||null,budget:Number(source.budget)||0,
-      status:source.status==='Terminée'?'Clôture':'Exécution',health:'warning',
-    }
-    let project,mode
-    if(existingProject){project=await api.projects.update(existingProject.id,projectPayload);mode='updated'}
-    else{project=await api.projects.create(projectPayload);project=await api.projects.update(project.id,{status:projectPayload.status,health:projectPayload.health});mode='created'}
-    const types=['backlog_items','tasks','task_dependencies','risks','issues','decisions','action_items']
-    const current=Object.fromEntries(await Promise.all(types.map(async type=>[type,await api.entities.list(type,project.id)])))
-    const reference=(row,key='title')=>String(row?.[key]||'').match(/^(KOR-[A-Z]+-\d+)/)?.[1]||''
-    const upsert=async(type,sourceId,payload,key='title')=>{
-      const row=current[type].find(item=>(key==='wbs_code'?item.wbs_code:reference(item,key))===sourceId)
-      if(row){const updated=await api.entities.update(type,row.id,payload);Object.assign(row,updated);return updated}
-      const created=await api.entities.create(type,{...payload,project_id:project.id});current[type].push(created);return created
-    }
-    const epicBySource=new Map(),storyBySource=new Map(),taskBySource=new Map()
-    for(const [rank,row] of handoff.epics.entries()){
-      const item=await upsert('backlog_items',row.id,{title:`${row.id} · ${row.title}`,item_type:'Epic',status:handoffStatus(row.status),priority:handoffPriority(row.priority),description:handoffTrace(row),story_points:0,rank:rank+1})
-      epicBySource.set(row.id,item)
-    }
-    for(const [rank,row] of handoff.user_stories.entries()){
-      const item=await upsert('backlog_items',row.id,{title:`${row.id} · ${row.title}`,item_type:'User Story',status:handoffStatus(row.status),priority:handoffPriority(row.priority),description:handoffTrace(row),acceptance_criteria:handoffList(row.acceptance_criteria),definition_done:handoffList(row.definition_of_done),story_points:0,estimate_hours:Number(row.effort_estimate)||0,parent_epic_id:epicBySource.get(row.epic_id)?.id||null,epic:row.epic_id,assignee:row.owner||null,start_date:row.planned_start||null,due_date:row.planned_end||null,rank:handoff.epics.length+rank+1})
-      storyBySource.set(row.id,item)
-    }
-    for(const row of handoff.technical_tasks){
-      const item=await upsert('tasks',row.id,{title:`${row.id} · ${row.title}`,wbs_code:row.id,status:handoffStatus(row.status),priority:handoffPriority(row.priority),progress:handoffProgress(row),assignee:row.owner||null,start_date:row.planned_start||null,due_date:row.planned_end||null,work_hours:Number(row.effort_estimate)||0,notes:handoffTrace(row,[`User Story source : ${row.user_story_id}`,handoffList(row.acceptance_criteria)&&`Critères d’acceptation :\n${handoffList(row.acceptance_criteria)}`,handoffList(row.definition_of_done)&&`Definition of Done :\n${handoffList(row.definition_of_done)}`])},'wbs_code')
-      taskBySource.set(row.id,item)
-    }
-    for(const row of handoff.milestones||[]){
-      const item=await upsert('tasks',row.id,{title:`${row.id} · ${row.title}`,wbs_code:row.id,status:handoffStatus(row.status),priority:'Haute',progress:handoffProgress(row),assignee:row.owner||null,due_date:row.planned_date||row.actual_date||null,is_milestone:true,notes:handoffTrace(row,[row.condition&&`Condition : ${row.condition}`])},'wbs_code')
-      taskBySource.set(row.id,item)
-    }
-    const firstTaskByStory=new Map()
-    for(const row of handoff.technical_tasks)if(!firstTaskByStory.has(row.user_story_id))firstTaskByStory.set(row.user_story_id,taskBySource.get(row.id)?.id)
-    for(const row of handoff.user_stories){const linked=firstTaskByStory.get(row.id);if(linked){const story=storyBySource.get(row.id);const updated=await api.entities.update('backlog_items',story.id,{linked_task_id:linked});Object.assign(story,updated)}}
-    for(const row of handoff.technical_tasks){
-      const task=taskBySource.get(row.id)
-      for(const predecessorSource of row.dependencies||[]){
-        const predecessor=taskBySource.get(predecessorSource);if(!task||!predecessor||task.id===predecessor.id)continue
-        const exists=current.task_dependencies.find(link=>link.task_id===task.id&&link.predecessor_task_id===predecessor.id)
-        if(!exists){const created=await api.entities.create('task_dependencies',{project_id:project.id,task_id:task.id,predecessor_task_id:predecessor.id,dependency_type:'FS',lag_days:0});current.task_dependencies.push(created)}
-      }
-    }
-    const severityImpact=value=>/critique|elevee|élevée/i.test(String(value))?5:/moyenne|moderee|modérée/i.test(String(value))?3:1
-    for(const row of handoff.risks){
-      await upsert('risks',row.id,{title:`${row.id} · ${row.title}`,category:row.classification||'Projet',probability:Number.isFinite(Number(row.probability))?Number(row.probability):null,impact:severityImpact(row.severity),owner:row.owner||null,status:row.status==='Fermé'?'Fermé':'Ouvert',response:[row.description,row.impact&&`Impact : ${row.impact}`,row.mitigation&&`Réponse : ${row.mitigation}`,handoffList(row.evidence_ids)&&`Preuves :\n${handoffList(row.evidence_ids)}`,`Référence source : ${row.id}`].filter(Boolean).join('\n\n')})
-    }
-    for(const row of handoff.known_anomalies||[])await upsert('issues',row.id,{title:`${row.id} · ${row.title}`,description:[row.description,`Classification : ${row.classification}`,`Référence source : ${row.id}`].filter(Boolean).join('\n\n'),severity:'Moyenne',status:row.status==='Fermée'?'Clos':'Ouvert'})
-    for(const [index,row] of (handoff.key_decisions||[]).entries()){
-      const id=`KOR-DECISION-${String(index+1).padStart(3,'0')}`
-      await upsert('decisions',id,{title:`${id} · Décision issue du transfert`,decision_date:handoff.generated_on||null,context:handoffList(row.evidence_ids),decision:row.decision,status:'Décidée'})
-    }
-    for(const row of handoff.questions_to_clarify||[])await upsert('action_items',row.id,{title:`${row.id} · ${row.question}`,description:[row.reason,handoffList(row.unknown_fields)&&`Champs concernés :\n${handoffList(row.unknown_fields)}`,`Référence source : ${row.id}`].filter(Boolean).join('\n\n'),source_type:'Modèle',source_label:'Transfert KÔR',owner:row.owner||null,priority:handoffPriority(row.priority),status:row.answer?'Terminée':'À faire',progress:row.answer?100:0})
-    let effectiveLogo=logoFile
-    if(!effectiveLogo&&prefix==='KOR'){
-      const response=await fetch('./assets/kor-logo.png')
-      if(response.ok)effectiveLogo=new File([await response.blob()],'kor-logo.png',{type:'image/png'})
-    }
-    if(effectiveLogo&&api.projects.uploadLogoFile)project=await api.projects.uploadLogoFile(project.id,effectiveLogo)||project
-    await loadProjects(false);setActiveId(project.id);setView('dashboard');await loadEntities(project.id)
-    const counts={epics:handoff.epics.length,stories:handoff.user_stories.length,tasks:handoff.technical_tasks.length+(handoff.milestones||[]).length,risks:handoff.risks.length}
-    setNotice(`Projet « ${project.name} » ${mode==='updated'?'actualisé':'intégré'} depuis le transfert Codex.`)
-    return {project,mode,counts}
   }
   async function recordEvent({projectId=activeId,eventType,entityType,entityId,title,description,notify=true,recipientId}){
     if(!projectId)return
@@ -433,7 +359,7 @@ export default function App() {
           {view==='finance'&&<FinancialView project={active} costs={entities.cost_entries} team={entities.team} tasks={entities.tasks} timeEntries={entities.time_entries} suppliers={entities.suppliers} onCreate={data=>addEntity('cost_entries',data)} onDelete={id=>removeEntity('cost_entries',id)} onUpdateProject={updateCharter}/>}
           {view==='governance'&&<GovernanceView project={active} changes={entities.change_requests} issues={entities.issues} decisions={entities.decisions} tasks={entities.tasks} risks={entities.risks} meetings={entities.meetings} onCreate={addEntity} onUpdate={updateEntity} onDelete={removeEntity}/>}
           {view==='stakeholders'&&<StakeholderManagement stakeholders={entities.stakeholders} raci={entities.raci_assignments} conflicts={entities.conflicts} communications={entities.communication_plans} tasks={entities.tasks} team={entities.team} onCreate={addEntity} onUpdate={updateEntity} onDelete={removeEntity}/>}
-          {view==='reports'&&<ReportCenter project={active} entities={entities} onImport={importProjectArchive} onJiraImport={importJiraProject} onHandoffImport={importProjectHandoff}/>}
+          {view==='reports'&&<ReportCenter project={active} entities={entities} onImport={importProjectArchive} onJiraImport={importJiraProject}/>}
           {view==='custom-fields'&&<CustomFieldsView fields={entities.custom_fields} canEdit={permissions.manageProject} onCreate={data=>addEntity('custom_fields',data)} onDelete={id=>removeEntity('custom_fields',id)}/>}
           {view==='risks'&&<Risks rows={entities.risks} tasks={entities.tasks} query={deferredQuery} onDelete={id=>removeEntity('risks',id)}/>}
           {view==='team'&&<ResourceManagement members={entities.team} tasks={entities.tasks} entries={entities.time_entries} query={deferredQuery} onCreateEntry={data=>addEntity('time_entries',data)} onUpdateEntry={(id,data)=>updateEntity('time_entries',id,data)} onDeleteEntry={id=>removeEntity('time_entries',id)} onDeleteMember={id=>removeEntity('team',id)}/>}
