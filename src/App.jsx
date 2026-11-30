@@ -403,6 +403,7 @@ function Empty({onCreate,onInvite,onProfile,canCreate=true,canInvite=false}){ret
 function SubscriptionNotice({workspace,onOpen}){
   const subscription=workspace?.subscription||{},end=subscription.current_period_end||workspace?.workspace?.trial_ends_at
   const days=end?Math.ceil((new Date(end)-new Date())/86400000):null
+  if(subscription.provider==='platform_admin')return null
   if(!workspace||subscription.plan_code==='discovery'||subscription.status==='preview')return null
   const graceDays=days===null?null:days+3
   const promotionEnded=subscription.provider==='promotion'&&days!==null&&days<=0
