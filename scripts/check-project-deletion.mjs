@@ -16,6 +16,7 @@ expect(edge.includes("['Propriétaire','Administrateur'].includes"),'La suppress
 expect(edge.includes("confirmation||'')!=='SUPPRIMER'"),'La confirmation serveur SUPPRIMER est absente.')
 expect(edge.includes("storage.from('workspace-files').remove"),'Le nettoyage des fichiers du projet est absent.')
 expect(app.includes('saisissez exactement <strong>SUPPRIMER</strong>'),'L’avertissement de suppression est absent de l’interface.')
+expect(/import \{[^}]*\bAlertTriangle\b[^}]*\} from 'lucide-react'/.test(app),'L’icône d’avertissement de la confirmation doit être importée pour éviter un incident d’affichage.')
 expect(app.includes('supprimer ce projet ne rend pas une nouvelle création disponible'),'L’avertissement sur le quota est absent de l’interface.')
 expect(app.includes('permissions.manageWorkspace'),'La suppression n’est pas masquée pour les rôles non autorisés.')
 expect(api.includes("invoke('delete-project'"),'Le service de suppression n’est pas relié à l’interface.')
