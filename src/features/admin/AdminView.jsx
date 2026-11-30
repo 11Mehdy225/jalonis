@@ -8,8 +8,26 @@ const money=(amount,currency='XOF')=>new Intl.NumberFormat('fr-FR',{style:'curre
 const shortDate=value=>value?new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(value)):'—'
 
 export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onManageIncident,onPrivacyRequests,onManagePrivacyRequest,onManage,onCreatePromotion,onSetPromotionActive,onUpdateChannel,onTrainingOverview,onCreateTrainingPartner,onCreateTrainingSession,onAddTrainingLearners,onSetTrainingSessionStatus}){
-  const [data,setData]=useState(null),[readiness,setReadiness]=useState(null),[training,setTraining]=useState(null),[query,setQuery]=useState(''),[busy,setBusy]=useState(''),[error,setError]=useState('')
-  const load=async()=>{setBusy('load');setError('');try{const [dashboard,health,trainingData]=await Promise.all([onLoad(),onReadiness?.(),onTrainingOverview?.()]);setData(dashboard);setReadiness(health||null);setTraining(trainingData||null)}catch(reason){setError(reason.message||'Impossible de charger la console.')}finally{setBusy('')}}
+  const [data,setData]=useState(null),[readiness,setReadiness]=useState(null),[training,setTraining]=useState(null),[trainingError,setTrainingError]=useState(''),[query,setQuery]=useState(''),[busy,setBusy]=useState(''),[error,setError]=useState('')
+  const load=async()=>{
+    setBusy('load');setError('');setTrainingError('')
+    try{
+      const [dashboardResult,readinessResult,trainingResult]=await Promise.allSettled([
+        onLoad(),
+        onReadiness?.()||Promise.resolve(null),
+        onTrainingOverview?.()||Promise.resolve(null)
+      ])
+      if(dashboardResult.status==='rejected')throw dashboardResult.reason
+      setData(dashboardResult.value)
+      setReadiness(readinessResult.status==='fulfilled'?(readinessResult.value||null):null)
+      if(trainingResult.status==='fulfilled')setTraining(trainingResult.value||null)
+      else{
+        setTraining(null)
+        setTrainingError('Le module des partenaires de formation est momentanément indisponible. Le reste de la console reste pleinement accessible.')
+      }
+    }catch(reason){setError(reason.message||'Impossible de charger la console.')}
+    finally{setBusy('')}
+  }
   useEffect(()=>{load()},[])
   const workspaces=useMemo(()=>{const needle=query.trim().toLowerCase();return (data?.workspaces||[]).filter(row=>!needle||[row.name,row.owner_name,row.owner_email,row.subscription_plan].some(value=>String(value||'').toLowerCase().includes(needle)))},[data,query])
   const action=async(workspaceId,adminAction,extra={})=>{setBusy(`${workspaceId}:${adminAction}`);setError('');try{await onManage({target_workspace_id:workspaceId,admin_action:adminAction,...extra});await load()}catch(reason){setError(reason.message||'Action impossible.');setBusy('')}}
@@ -36,6 +54,7 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
     />}
     <MonitoringCenter onLoad={onMonitoring} onManageIncident={onManageIncident}/>
     <PrivacyRequestsPanel onLoad={onPrivacyRequests} onManage={onManagePrivacyRequest}/>
+    {trainingError&&<section className="card admin-feature-unavailable"><i><GraduationCap size={20}/></i><span><b>Partenaires de formation</b><p>{trainingError}</p></span><button className="btn ghost" onClick={load} disabled={Boolean(busy)}><RefreshCw size={15}/>Réessayer</button></section>}
     {training&&<TrainingPartnerManager data={training} plans={plans} busy={busy} onCreatePartner={payload=>trainingAction('partner',onCreateTrainingPartner,payload)} onCreateSession={payload=>trainingAction('session',onCreateTrainingSession,payload)} onAddLearners={payload=>trainingAction('learners',onAddTrainingLearners,payload)} onSetStatus={payload=>trainingAction('status',onSetTrainingSessionStatus,payload)}/>}
     <PromotionManager plans={plans} rows={data.promotion_codes||[]} busy={busy} onCreate={createPromotion} onToggle={togglePromotion}/>
     <section className="card admin-channels"><header><div><BellRing size={19}/><span><h3>Canaux de notification</h3><p>État opérationnel des rappels externes.</p></span></div><button className="btn ghost" onClick={load} disabled={Boolean(busy)}><RefreshCw size={15}/>Actualiser</button></header><div>{(data.channels||[]).map(row=><article key={row.channel}><i>{row.channel==='email'?<Mail/>:<BellRing/>}</i><span><b>{row.channel==='email'?'E-mail':'WhatsApp'} · {row.provider}</b><small>{row.configured?'Configuration serveur renseignée':'Clés du fournisseur à renseigner dans Supabase'} · {row.schedule_label||'Planification non définie'}</small></span><em className={row.configured?'ready':'waiting'}>{row.configured?'Configuré':'À configurer'}</em><button disabled={!row.configured||busy===`channel:${row.channel}`} onClick={()=>channel(row)}>{row.enabled?'Désactiver':'Activer'}</button></article>)}</div><footer><span>{metrics.pending_emails||0} e-mail(s) en attente · {metrics.failed_emails||0} en échec</span><span>{metrics.pending_whatsapp||0} WhatsApp en attente · {metrics.failed_whatsapp||0} en échec</span></footer></section>
