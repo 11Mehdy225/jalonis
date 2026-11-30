@@ -38,6 +38,14 @@ async function workspaceId() {
   return cachedWorkspaceId
 }
 
+async function uploadProjectLogo(projectId,file){
+  const id=await workspaceId()
+  const extension=file.name.split('.').pop()?.toLowerCase()||'png'
+  const path=`${id}/${projectId}/branding/logo-${crypto.randomUUID()}.${extension}`
+  unwrap(await supabase.storage.from('workspace-files').upload(path,file,{contentType:file.type,upsert:false}))
+  return unwrap(await supabase.from('projects').update({logo_path:path}).eq('id',projectId).select().single())
+}
+
 async function listWorkspaces(){
   const user=await currentUser()
   const memberships=unwrap(await supabase.from('workspace_members').select('workspace_id,role,status,created_at').eq('user_id',user.id).eq('status','Actif').order('created_at'))
@@ -284,11 +292,11 @@ export const cloudApi = {
     uploadLogo: async projectId => {
       const [file] = await selectImages(false)
       if (!file) return null
-      const id = await workspaceId()
-      const extension = file.name.split('.').pop()?.toLowerCase() || 'png'
-      const path = `${id}/${projectId}/branding/logo-${crypto.randomUUID()}.${extension}`
-      unwrap(await supabase.storage.from('workspace-files').upload(path, file, { contentType: file.type, upsert: false }))
-      return unwrap(await supabase.from('projects').update({ logo_path: path }).eq('id', projectId).select().single())
+      return uploadProjectLogo(projectId,file)
+    },
+    uploadLogoFile: async (projectId,file) => {
+      if(!file)return null
+      return uploadProjectLogo(projectId,file)
     },
   },
   entities: {

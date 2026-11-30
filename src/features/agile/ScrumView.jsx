@@ -6,10 +6,10 @@ import ScrumEvents from './ScrumEvents'
 import { Activity, AlertTriangle, Archive, BarChart3, Bookmark, Bug, CalendarClock, CheckCircle2, CheckSquare2, ChevronRight, Clock3, Columns3, Flag, GripVertical, ImagePlus, Layers3, ListChecks, MessageSquareText, Play, Plus, Search, SlidersHorizontal, Target, Trash2, UserRound, Zap } from 'lucide-react'
 import '../../styles/scrum-enhancements.css'
 
-const COLUMNS=['À faire','En cours','En revue','Terminé']
+const COLUMNS=['À faire','En cours','En revue','Bloqué','Terminé']
 const pointOptions=[0,1,2,3,5,8,13,21]
 const fmt=value=>value?new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short'}).format(new Date(`${value}T12:00:00`)):'—'
-const statusOptions=['Backlog','À faire','En cours','En revue','Terminé']
+const statusOptions=['Backlog','À faire','En cours','En revue','Bloqué','Terminé']
 const typeMeta=type=>({Epic:{Icon:Zap,label:'Epic',tone:'epic'},Bug:{Icon:Bug,label:'Bug',tone:'bug'},'User Story':{Icon:Bookmark,label:'Story',tone:'story'},Tâche:{Icon:CheckSquare2,label:'Tâche',tone:'task'},'Sous-tâche':{Icon:CheckSquare2,label:'Sous-tâche',tone:'task'}}[type]||{Icon:CheckSquare2,label:type||'Élément',tone:'task'})
 const initials=value=>String(value||'').split(/\s+/).filter(Boolean).map(part=>part[0]).slice(0,2).join('').toUpperCase()||'—'
 const epicTone=value=>{const palette=['#7c3aed','#2563eb','#0f8a70','#b45309','#be3b62','#576574'];const index=[...String(value||'Epic')].reduce((sum,char)=>sum+char.charCodeAt(0),0)%palette.length;return palette[index]}

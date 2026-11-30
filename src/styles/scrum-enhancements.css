@@ -32,7 +32,9 @@
 .board-filter-group select { border: 0; outline: 0; background: transparent; color: inherit; font-size:12px; }
 .group-button { cursor: pointer; }
 .board-result-count { color: #9299a8; font-size:12px; margin-left: auto; }
-.scrum-board { grid-template-columns: repeat(4, minmax(205px, 1fr)); overflow-x: auto; padding-bottom: 8px; }
+.scrum-board { grid-template-columns: repeat(5, minmax(205px, 1fr)); overflow-x: auto; padding-bottom: 8px; }
+
+.column-dot.bloqué { background: #dc5a4c; }
 .scrum-column { background: #f0f1f4; border-color: transparent; min-height: 410px; padding: 10px; }
 .scrum-column > header { height: auto; min-height: 35px; background: transparent; border: 0; padding: 3px 3px 10px; }
 .scrum-column > header b { font-size:12px; }
