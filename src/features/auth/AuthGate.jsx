@@ -185,7 +185,7 @@ function AuthScreen({ cloudReady, onBack, onPreview, desktop=false, onPublicPage
 
 function PublicPage({page,supportEmail,onBack,onConnect,onNavigate}){
   const pricing=[
-    {name:'Découverte',price:'Gratuit pendant 30 jours',annual:'Puis Personnel Pro à 5 000 FCFA / mois',details:'2 projets · 1 utilisateur · 250 Mo · Sans engagement'},
+    {name:'Découverte',price:'Gratuit pendant 30 jours',annual:'Puis Personnel Pro à 5 000 FCFA / mois',details:'2 créations de projets pendant l’essai · 1 utilisateur · 250 Mo'},
     {name:'Personnel Pro',price:'5 000 FCFA / mois',annual:'50 000 FCFA par an',details:'Projets illimités · Rappels e-mail · Exports · 2 Go'},
     {name:'Équipe',price:'6 000 FCFA / membre / mois',annual:'60 000 FCFA par membre et par an',details:'3 membres minimum · Collaboration temps réel · Audit · 10 Go'},
     {name:'Business',price:'9 000 FCFA / membre / mois',annual:'90 000 FCFA par membre et par an',details:'10 membres minimum · Automatisation · Assistant · 50 Go · Support prioritaire'},

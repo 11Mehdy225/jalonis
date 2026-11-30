@@ -61,13 +61,14 @@ async function selectWorkspace(id){
 async function workspaceState() {
   const id = await workspaceId()
   const user=await currentUser()
-  const [workspace, memberships, invitations, subscription, plans, projectCount, billingTransactions, paymentMethods, manualPrices, manualRequests, platformAdmin, onlineProvider, providerPrices] = await Promise.all([
+  const [workspace, memberships, invitations, subscription, plans, projectCount, projectCreationCount, billingTransactions, paymentMethods, manualPrices, manualRequests, platformAdmin, onlineProvider, providerPrices] = await Promise.all([
     supabase.from('workspaces').select('*').eq('id', id).single().then(unwrap),
     supabase.from('workspace_members').select('*').eq('workspace_id', id).order('created_at').then(unwrap),
     supabase.from('workspace_invitations').select('*').eq('workspace_id', id).eq('status', 'En attente').gt('expires_at',new Date().toISOString()).order('created_at').then(unwrap),
     supabase.from('subscriptions').select('*').eq('workspace_id', id).maybeSingle().then(unwrap),
     supabase.from('plan_catalog').select('*').eq('active', true).order('monthly_price_eur').then(unwrap),
     supabase.from('projects').select('id',{count:'exact',head:true}).eq('workspace_id',id).then(({count,error})=>{if(error)throw error;return count||0}),
+    optional(supabase.from('workspace_project_creations').select('id',{count:'exact',head:true}).eq('workspace_id',id).then(result=>({...result,data:result.count||0})),0),
     supabase.from('billing_transactions').select('*').eq('workspace_id',id).order('created_at',{ascending:false}).limit(8).then(unwrap),
     optional(supabase.from('manual_payment_methods').select('*').eq('active',true).order('sort_order')),
     optional(supabase.from('manual_plan_prices').select('*').eq('active',true)),
@@ -98,7 +99,7 @@ async function workspaceState() {
   }))
   let platformRequests=[]
   if(platformAdmin)platformRequests=await optional(supabase.from('manual_payment_requests').select('*,manual_payment_methods(name,channel),plan_catalog(name),workspaces(name)').eq('status','pending').order('created_at').limit(100))
-  return { workspace, subscription, plans, billing_transactions: billingTransactions, billing_available: true, automatic_billing_available: Boolean(onlineProvider), billing_provider: onlineProvider, provider_plan_prices: providerPrices.filter(price=>price.provider===onlineProvider?.provider), manual_payment_methods: paymentMethods, manual_plan_prices: manualPrices, manual_payment_requests: manualRequests, is_platform_admin: Boolean(platformAdmin), platform_payment_requests: platformRequests, usage: { projects: projectCount }, members, current_user: members.find(member => member.id === user.id) || null }
+  return { workspace, subscription, plans, billing_transactions: billingTransactions, billing_available: true, automatic_billing_available: Boolean(onlineProvider), billing_provider: onlineProvider, provider_plan_prices: providerPrices.filter(price=>price.provider===onlineProvider?.provider), manual_payment_methods: paymentMethods, manual_plan_prices: manualPrices, manual_payment_requests: manualRequests, is_platform_admin: Boolean(platformAdmin), platform_payment_requests: platformRequests, usage: { projects: projectCount, project_creations: Math.max(projectCount,Number(projectCreationCount||0)) }, members, current_user: members.find(member => member.id === user.id) || null }
 }
 
 async function listProjects() {
@@ -272,6 +273,8 @@ export const cloudApi = {
   },
   projects: {
     list: listProjects,
+    deletionSummary: async projectId => {const {data,error}=await supabase.functions.invoke('delete-project',{body:{action:'summary',project_id:projectId}});if(error){let message=error.message;try{message=(await error.context?.json())?.error||message}catch{}throw new Error(message)}if(data?.error)throw new Error(data.error);return data},
+    remove: async (projectId,confirmation) => {const {data,error}=await supabase.functions.invoke('delete-project',{body:{action:'delete',project_id:projectId,confirmation}});if(error){let message=error.message;try{message=(await error.context?.json())?.error||message}catch{}throw new Error(message)}if(data?.error)throw new Error(data.error);return data},
     access: async projectId => unwrap(await supabase.rpc('get_project_access',{p_project_id:projectId})),
     setAccess: async (projectId,data) => unwrap(await supabase.rpc('set_project_access',{p_project_id:projectId,p_access_mode:data.access_mode,p_members:data.members})),
     create: async data => {
