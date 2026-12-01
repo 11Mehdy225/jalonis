@@ -294,6 +294,11 @@ export const cloudApi = {
       return unwrap(await supabase.from('projects').update({ logo_path: path }).eq('id', projectId).select().single())
     },
   },
+  templates: {
+    list: async () => {const id=await workspaceId();return unwrap(await supabase.from('project_templates').select('*').eq('workspace_id',id).order('created_at',{ascending:false}))},
+    create: async data => {const id=await workspaceId(),user=await currentUser();return unwrap(await supabase.from('project_templates').insert({workspace_id:id,name:data.name,description:data.description||null,methodology:data.methodology||'Hybride',snapshot:data.snapshot||{},created_by:user.id}).select().single())},
+    remove: async templateId => unwrap(await supabase.from('project_templates').delete().eq('id',templateId).select('id').single()),
+  },
   entities: {
     list: async (type, projectId) => {
       const rows = unwrap(await supabase.from(type).select('*').eq('project_id', projectId).order('created_at', { ascending: false }))

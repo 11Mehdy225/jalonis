@@ -1,4 +1,6 @@
 const addDays=(value,days)=>{const date=value?new Date(`${value}T12:00:00`):new Date();date.setDate(date.getDate()+days);return date.toISOString().slice(0,10)}
+const clean=(row,extra={})=>Object.fromEntries(Object.entries({...row,...extra}).filter(([key])=>!['id','project_id','created_at','updated_at','logo_path','logo_url'].includes(key)))
+const shiftedDate=(value,sourceStart,targetStart)=>{if(!value||!sourceStart||!targetStart)return value||null;const delta=Math.round((new Date(`${value}T12:00:00`)-new Date(`${sourceStart}T12:00:00`))/86400000);return addDays(targetStart,delta)}
 
 export const PROJECT_TEMPLATES=[
   {id:'blank',name:'Projet vide',description:'Démarrez avec un espace entièrement libre.',methodology:'Hybride'},
@@ -31,4 +33,31 @@ export async function seedProjectTemplate(templateId,project,api){
   for(let index=1;index<created.length;index++)await api.entities.create('task_dependencies',{project_id:project.id,task_id:created[index].id,predecessor_task_id:created[index-1].id,dependency_type:'FS',lag_days:0})
   await api.entities.create('risks',{project_id:project.id,title:templateId==='supplier'?'Retard ou défaillance fournisseur':'Dérive du délai cible',category:templateId==='supplier'?'Fournisseur':'Planning',probability:3,impact:4,owner:project.manager||'',response:'Définir les mesures préventives et le plan de repli.',status:'Ouvert',linked_task_id:created[1]?.id})
   await api.entities.create('action_items',{project_id:project.id,title:'Valider le cadrage de démarrage',source_type:'Modèle',source_label:PROJECT_TEMPLATES.find(item=>item.id===templateId)?.name,owner:project.manager||'',due_date:addDays(start,7),priority:'Haute',status:'À faire',progress:0,linked_task_id:created[0]?.id})
+}
+
+export function buildProjectTemplateSnapshot(project,entities){
+  const tasks=(entities.tasks||[]).map(row=>clean(row,{_source_id:row.id,assignee:null,assignee_id:null,notes:null,status:'À faire',progress:0}))
+  const sprints=(entities.sprints||[]).map(row=>clean(row,{_source_id:row.id,status:'Planifié',review_notes:null,retrospective_notes:null}))
+  const backlog=(entities.backlog_items||[]).map(row=>clean(row,{_source_id:row.id,assignee:null,assignee_id:null,status:'Backlog'}))
+  return {version:1,base_start:project.start_date||null,methodology:project.methodology||'Hybride',tasks,
+    task_dependencies:(entities.task_dependencies||[]).map(row=>clean(row)),work_calendars:(entities.work_calendars||[]).map(row=>clean(row)),
+    sprints,backlog_items:backlog,custom_fields:(entities.custom_fields||[]).map(row=>clean(row))}
+}
+
+export async function seedCustomProjectTemplate(snapshot,project,api){
+  if(!snapshot)return
+  const targetStart=project.start_date||new Date().toISOString().slice(0,10),sourceStart=snapshot.base_start
+  const taskIds=new Map(),sprintIds=new Map(),backlogIds=new Map()
+  for(const row of snapshot.tasks||[]){
+    const sourceId=row._source_id,{_source_id,parent_task_id,predecessor_id,recurrence_source_id,...payload}=row
+    const created=await api.entities.create('tasks',{...payload,project_id:project.id,start_date:shiftedDate(row.start_date,sourceStart,targetStart),due_date:shiftedDate(row.due_date,sourceStart,targetStart),baseline_start:null,baseline_end:null,actual_start:null,actual_end:null,parent_task_id:null,predecessor_id:null,recurrence_source_id:null})
+    taskIds.set(sourceId,created.id)
+  }
+  for(const row of snapshot.tasks||[])if(row.parent_task_id&&taskIds.has(row.parent_task_id))await api.entities.update('tasks',taskIds.get(row._source_id),{parent_task_id:taskIds.get(row.parent_task_id)})
+  for(const row of snapshot.task_dependencies||[])if(taskIds.has(row.task_id)&&taskIds.has(row.predecessor_task_id))await api.entities.create('task_dependencies',{...row,project_id:project.id,task_id:taskIds.get(row.task_id),predecessor_task_id:taskIds.get(row.predecessor_task_id)})
+  for(const row of snapshot.work_calendars||[])await api.entities.create('work_calendars',{...row,project_id:project.id})
+  for(const row of snapshot.sprints||[]){const {_source_id,...payload}=row;const created=await api.entities.create('sprints',{...payload,project_id:project.id,start_date:shiftedDate(row.start_date,sourceStart,targetStart),end_date:shiftedDate(row.end_date,sourceStart,targetStart)});sprintIds.set(_source_id,created.id)}
+  for(const row of snapshot.backlog_items||[]){const {_source_id,sprint_id,parent_epic_id,linked_task_id,...payload}=row;const created=await api.entities.create('backlog_items',{...payload,project_id:project.id,sprint_id:sprintIds.get(sprint_id)||null,parent_epic_id:null,linked_task_id:taskIds.get(linked_task_id)||null,start_date:shiftedDate(row.start_date,sourceStart,targetStart),due_date:shiftedDate(row.due_date,sourceStart,targetStart)});backlogIds.set(_source_id,created.id)}
+  for(const row of snapshot.backlog_items||[])if(row.parent_epic_id&&backlogIds.has(row.parent_epic_id))await api.entities.update('backlog_items',backlogIds.get(row._source_id),{parent_epic_id:backlogIds.get(row.parent_epic_id)})
+  for(const row of snapshot.custom_fields||[])await api.entities.create('custom_fields',{...row,project_id:project.id})
 }

@@ -5,7 +5,8 @@ const sqlValue = value => typeof value === 'boolean' ? Number(value) : value && 
 const ENTITY_TABLES = {
   tasks: ['title', 'status', 'priority', 'assignee', 'assignee_id', 'start_date', 'due_date', 'progress', 'notes', 'color',
     'wbs_code', 'predecessor_id', 'dependency_type', 'lag_days', 'is_milestone',
-    'baseline_start', 'baseline_end', 'actual_start', 'actual_end', 'work_hours'],
+    'baseline_start', 'baseline_end', 'actual_start', 'actual_end', 'work_hours', 'parent_task_id',
+    'recurrence_rule', 'recurrence_interval', 'recurrence_end_date', 'reminder_days', 'recurrence_source_id'],
   task_dependencies: ['task_id', 'predecessor_task_id', 'dependency_type', 'lag_days'],
   work_calendars: ['name', 'working_days', 'hours_per_day', 'holidays', 'is_default'],
   risks: ['title', 'category', 'probability', 'impact', 'owner', 'response', 'status', 'linked_task_id'],
@@ -103,7 +104,9 @@ class KavelyoDatabase {
         assignee TEXT, start_date TEXT, due_date TEXT, progress INTEGER DEFAULT 0, notes TEXT, color TEXT,
         wbs_code TEXT, predecessor_id TEXT, dependency_type TEXT DEFAULT 'FS', lag_days INTEGER DEFAULT 0,
         is_milestone INTEGER DEFAULT 0, baseline_start TEXT, baseline_end TEXT,
-        actual_start TEXT, actual_end TEXT, work_hours REAL DEFAULT 0,
+        actual_start TEXT, actual_end TEXT, work_hours REAL DEFAULT 0, parent_task_id TEXT,
+        recurrence_rule TEXT DEFAULT 'none', recurrence_interval INTEGER DEFAULT 1,
+        recurrence_end_date TEXT, reminder_days INTEGER DEFAULT 0, recurrence_source_id TEXT,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
       );
       CREATE TABLE IF NOT EXISTS task_dependencies (
@@ -312,12 +315,19 @@ class KavelyoDatabase {
         progress INTEGER DEFAULT 0, linked_task_id TEXT, linked_risk_id TEXT, linked_meeting_id TEXT, linked_decision_id TEXT,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS project_templates (
+        id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+        name TEXT NOT NULL, description TEXT, methodology TEXT DEFAULT 'Hybride', snapshot TEXT NOT NULL DEFAULT '{}',
+        created_by TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+      );
     `)
     const taskColumns = this.db.prepare('PRAGMA table_info(tasks)').all().map(column => column.name)
     const taskMigrations = {
       color: 'TEXT', wbs_code: 'TEXT', predecessor_id: 'TEXT', dependency_type: "TEXT DEFAULT 'FS'",
       lag_days: 'INTEGER DEFAULT 0', is_milestone: 'INTEGER DEFAULT 0', baseline_start: 'TEXT',
-      baseline_end: 'TEXT', actual_start: 'TEXT', actual_end: 'TEXT', work_hours: 'REAL DEFAULT 0'
+      baseline_end: 'TEXT', actual_start: 'TEXT', actual_end: 'TEXT', work_hours: 'REAL DEFAULT 0',
+      parent_task_id: 'TEXT', recurrence_rule: "TEXT DEFAULT 'none'", recurrence_interval: 'INTEGER DEFAULT 1',
+      recurrence_end_date: 'TEXT', reminder_days: 'INTEGER DEFAULT 0', recurrence_source_id: 'TEXT'
     }
     Object.entries(taskMigrations).forEach(([column, definition]) => {
       if (!taskColumns.includes(column)) this.db.exec(`ALTER TABLE tasks ADD COLUMN ${column} ${definition}`)
@@ -535,6 +545,24 @@ class KavelyoDatabase {
     return this.db.prepare('SELECT * FROM projects WHERE id=?').get(id)
   }
 
+  listProjectTemplates() {
+    const workspace=this.ensureLocalWorkspace()
+    return this.db.prepare('SELECT * FROM project_templates WHERE workspace_id=? ORDER BY created_at DESC').all(workspace.id).map(row=>({...row,snapshot:JSON.parse(row.snapshot||'{}')}))
+  }
+
+  createProjectTemplate(data) {
+    const workspace=this.ensureLocalWorkspace(),current=this.getWorkspace().current_user,id=crypto.randomUUID(),now=new Date().toISOString()
+    this.db.prepare('INSERT INTO project_templates(id,workspace_id,name,description,methodology,snapshot,created_by,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(id,workspace.id,String(data.name||'').trim(),String(data.description||''),data.methodology||'Hybride',JSON.stringify(data.snapshot||{}),current?.id||null,now,now)
+    return this.listProjectTemplates().find(row=>row.id===id)
+  }
+
+  deleteProjectTemplate(id) {
+    const workspace=this.ensureLocalWorkspace()
+    this.db.prepare('DELETE FROM project_templates WHERE id=? AND workspace_id=?').run(id,workspace.id)
+    return {ok:true}
+  }
+
   listEntities(type, projectId) {
     if (!ENTITY_TABLES[type]) throw new Error('Type non autorisé')
     const orders = { meetings: 'meeting_date DESC', procurements: 'deadline ASC', supplier_contracts: 'end_date ASC', supplier_documents: 'expiry_date ASC', checklist_items: 'rank ASC, created_at ASC', sprint_snapshots: 'snapshot_date ASC, created_at ASC', time_entries: 'entry_date DESC, created_at DESC', cost_entries: 'entry_date DESC, created_at DESC', decisions: 'decision_date DESC, created_at DESC', issues: 'due_date ASC, created_at DESC', communication_plans: 'next_date ASC, created_at DESC', conflicts: 'detected_date DESC, created_at DESC', stakeholders: 'influence DESC, interest DESC, created_at DESC' }
@@ -555,9 +583,11 @@ class KavelyoDatabase {
       const total = this.db.prepare('SELECT COUNT(*) AS total FROM tasks WHERE project_id=?').get(data.project_id).total
       data.wbs_code = String(total + 1)
     }
+    if(type==='tasks'&&data.parent_task_id)this.validateTaskParent(id,data.project_id,data.parent_task_id)
     const fields = ['id','project_id',...columns,'created_at','updated_at']
     const values = [id,data.project_id,...columns.map((key) => sqlValue(data[key] ?? null)),now,now]
     this.db.prepare(`INSERT INTO ${type} (${fields.join(',')}) VALUES (${fields.map(()=>'?').join(',')})`).run(...values)
+    if(type==='tasks')this.refreshTaskParent(data.parent_task_id)
     return this.db.prepare(`SELECT * FROM ${type} WHERE id=?`).get(id)
   }
 
@@ -568,16 +598,59 @@ class KavelyoDatabase {
       const row=this.db.prepare(`SELECT project_id FROM ${type} WHERE id=?`).get(id)
       data={...data,currency:this.db.prepare('SELECT currency FROM projects WHERE id=?').get(row?.project_id)?.currency||'XOF'}
     }
+    const previous=type==='tasks'?this.db.prepare('SELECT * FROM tasks WHERE id=?').get(id):null
+    if(type==='tasks'&&data.parent_task_id)this.validateTaskParent(id,previous?.project_id,data.parent_task_id)
     const entries = Object.entries(data).filter(([key]) => allowed.includes(key))
     if (entries.length) this.db.prepare(`UPDATE ${type} SET ${entries.map(([key])=>`${key}=?`).join(',')},updated_at=? WHERE id=?`).run(...entries.map(([,v])=>sqlValue(v)),new Date().toISOString(),id)
+    if(type==='tasks'){
+      const current=this.db.prepare('SELECT * FROM tasks WHERE id=?').get(id)
+      this.refreshTaskParent(previous?.parent_task_id)
+      if(current?.parent_task_id!==previous?.parent_task_id)this.refreshTaskParent(current?.parent_task_id)
+      if(previous?.status!=='Terminé'&&current?.status==='Terminé')this.createNextRecurringTask(current)
+    }
     return this.db.prepare(`SELECT * FROM ${type} WHERE id=?`).get(id)
   }
 
   deleteEntity(type, id) {
     if (!ENTITY_TABLES[type]) throw new Error('Type non autorisé')
+    const previous=type==='tasks'?this.db.prepare('SELECT parent_task_id FROM tasks WHERE id=?').get(id):null
     if (type === 'tasks') this.db.prepare('DELETE FROM task_dependencies WHERE task_id=? OR predecessor_task_id=?').run(id,id)
     this.db.prepare(`DELETE FROM ${type} WHERE id=?`).run(id)
+    if(type==='tasks')this.refreshTaskParent(previous?.parent_task_id)
     return { ok: true }
+  }
+
+  validateTaskParent(id,projectId,parentId){
+    const parent=this.db.prepare('SELECT id,project_id,parent_task_id FROM tasks WHERE id=?').get(parentId)
+    if(!parent||parent.project_id!==projectId)throw new Error('La sous-tâche et son activité parente doivent appartenir au même projet')
+    let cursor=parent
+    while(cursor){if(cursor.id===id)throw new Error('Cette hiérarchie créerait une boucle');cursor=cursor.parent_task_id?this.db.prepare('SELECT id,project_id,parent_task_id FROM tasks WHERE id=?').get(cursor.parent_task_id):null}
+  }
+
+  refreshTaskParent(parentId){
+    if(!parentId)return
+    const children=this.db.prepare('SELECT status,progress FROM tasks WHERE parent_task_id=?').all(parentId)
+    if(!children.length)return
+    const progress=Math.round(children.reduce((sum,row)=>sum+Number(row.progress||0),0)/children.length)
+    const status=children.every(row=>row.status==='Terminé')?'Terminé':children.some(row=>row.status==='Bloqué')?'Bloqué':children.some(row=>['En cours','Terminé'].includes(row.status))?'En cours':'À faire'
+    const parent=this.db.prepare('SELECT parent_task_id FROM tasks WHERE id=?').get(parentId)
+    this.db.prepare('UPDATE tasks SET progress=?,status=?,updated_at=? WHERE id=?').run(progress,status,new Date().toISOString(),parentId)
+    this.refreshTaskParent(parent?.parent_task_id)
+  }
+
+  createNextRecurringTask(task){
+    if(!task||!['daily','weekly','monthly'].includes(task.recurrence_rule))return
+    const base=new Date(`${task.due_date||task.start_date||new Date().toISOString().slice(0,10)}T12:00:00`),interval=Math.max(1,Number(task.recurrence_interval)||1)
+    if(task.recurrence_rule==='daily')base.setDate(base.getDate()+interval)
+    if(task.recurrence_rule==='weekly')base.setDate(base.getDate()+7*interval)
+    if(task.recurrence_rule==='monthly')base.setMonth(base.getMonth()+interval)
+    const due=base.toISOString().slice(0,10)
+    if(task.recurrence_end_date&&due>task.recurrence_end_date)return
+    const source=task.recurrence_source_id||task.id
+    if(this.db.prepare('SELECT id FROM tasks WHERE recurrence_source_id=? AND due_date=?').get(source,due))return
+    const duration=task.start_date&&task.due_date?Math.max(0,Math.round((new Date(`${task.due_date}T12:00:00`)-new Date(`${task.start_date}T12:00:00`))/86400000)):0
+    const startDate=task.start_date?new Date(base.getTime()-duration*86400000).toISOString().slice(0,10):null
+    this.createEntity('tasks',{...Object.fromEntries(ENTITY_TABLES.tasks.map(key=>[key,task[key]])),project_id:task.project_id,status:'À faire',progress:0,start_date:startDate,due_date:due,recurrence_source_id:source})
   }
 
   getEntity(type, id) {

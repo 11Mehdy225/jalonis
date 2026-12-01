@@ -11,6 +11,9 @@ const makeBrowserWorkspace=({id,name,account_type='Personnel'})=>({ workspace: {
 let browserWorkspace=makeBrowserWorkspace({id:'browser',name:'Mon espace Kavelyo'})
 const previewWorkspaces=[browserWorkspace]
 const previewMemories=new Map([['browser',memory]])
+const previewTemplateMemories=new Map([['browser',[]]])
+const previewRollupParent=parentId=>{if(!parentId)return;const parent=memory.tasks.find(row=>row.id===parentId),children=memory.tasks.filter(row=>row.parent_task_id===parentId);if(!parent||!children.length)return;parent.progress=Math.round(children.reduce((sum,row)=>sum+Number(row.progress||0),0)/children.length);parent.status=children.every(row=>row.status==='Terminé')?'Terminé':children.some(row=>row.status==='Bloqué')?'Bloqué':children.some(row=>['En cours','Terminé'].includes(row.status))?'En cours':'À faire';previewRollupParent(parent.parent_task_id)}
+const previewNextRecurrence=task=>{if(!task||!['daily','weekly','monthly'].includes(task.recurrence_rule))return;const base=new Date(`${task.due_date||task.start_date||new Date().toISOString().slice(0,10)}T12:00:00`),interval=Math.max(1,Number(task.recurrence_interval)||1);if(task.recurrence_rule==='daily')base.setDate(base.getDate()+interval);if(task.recurrence_rule==='weekly')base.setDate(base.getDate()+7*interval);if(task.recurrence_rule==='monthly')base.setMonth(base.getMonth()+interval);const due=base.toISOString().slice(0,10),source=task.recurrence_source_id||task.id;if(task.recurrence_end_date&&due>task.recurrence_end_date||memory.tasks.some(row=>row.recurrence_source_id===source&&row.due_date===due))return;const duration=task.start_date&&task.due_date?Math.max(0,Math.round((new Date(`${task.due_date}T12:00:00`)-new Date(`${task.start_date}T12:00:00`))/86400000)):0,start=task.start_date?new Date(base.getTime()-duration*86400000).toISOString().slice(0,10):null;memory.tasks.push({...task,id:crypto.randomUUID(),status:'À faire',progress:0,start_date:start,due_date:due,recurrence_source_id:source,created_at:new Date().toISOString(),updated_at:new Date().toISOString()})}
 const previewWorkspaceList=()=>previewWorkspaces.map(state=>({...state.workspace,role:state.current_user.role,project_count:previewMemories.get(state.workspace.id)?.projects.length||0}))
 
 const chooseImages = multiple => new Promise(resolve => {
@@ -29,7 +32,7 @@ const previewApi = {
     get: async () => { browserWorkspace.usage.projects = memory.projects.length; return browserWorkspace },
     list: async () => previewWorkspaceList(),
     select: async id => { const selected=previewWorkspaces.find(state=>state.workspace.id===id);if(!selected)throw new Error('Espace de travail introuvable.');browserWorkspace=selected;memory=previewMemories.get(id);browserWorkspace.usage.projects=memory.projects.length;return browserWorkspace },
-    create: async data => { const id=crypto.randomUUID(),state=makeBrowserWorkspace({id,name:data.name,account_type:data.account_type});previewWorkspaces.push(state);previewMemories.set(id,makeMemory());browserWorkspace=state;memory=previewMemories.get(id);return browserWorkspace },
+    create: async data => { const id=crypto.randomUUID(),state=makeBrowserWorkspace({id,name:data.name,account_type:data.account_type});previewWorkspaces.push(state);previewMemories.set(id,makeMemory());previewTemplateMemories.set(id,[]);browserWorkspace=state;memory=previewMemories.get(id);return browserWorkspace },
     updateProfile: async data => { Object.assign(browserUser,browserWorkspace.current_user,data);const member=browserWorkspace.members.find(item=>item.id===browserUser.id);if(member)Object.assign(member,data);return browserWorkspace },
     update: async (data) => { Object.assign(browserWorkspace.workspace, data); return browserWorkspace },
     invite: async (data) => { browserWorkspace.members.push({ ...data, id: crypto.randomUUID(), membership_id: crypto.randomUUID(), membership_status: 'Invitation en attente' }); return browserWorkspace },
@@ -51,14 +54,19 @@ const previewApi = {
     },
     uploadLogo: async id => { const [file]=await chooseImages(false);if(!file)return null;return Object.assign(memory.projects.find(x=>x.id===id),{logo_url:await asDataUrl(file),logo_path:file.name}) },
   },
+  templates: {
+    list: async()=>previewTemplateMemories.get(browserWorkspace.workspace.id)||[],
+    create: async data=>{const rows=previewTemplateMemories.get(browserWorkspace.workspace.id)||[],item={...data,id:crypto.randomUUID(),created_at:new Date().toISOString()};rows.unshift(item);previewTemplateMemories.set(browserWorkspace.workspace.id,rows);return item},
+    remove: async id=>{const rows=(previewTemplateMemories.get(browserWorkspace.workspace.id)||[]).filter(item=>item.id!==id);previewTemplateMemories.set(browserWorkspace.workspace.id,rows);return {id}},
+  },
   media: {
     attach: async metadata => { const files=await chooseImages(true);const rows=await Promise.all(files.map(async file=>({...metadata,id:crypto.randomUUID(),file_name:file.name,mime_type:file.type,size_bytes:file.size,url:await asDataUrl(file)})));memory.attachments.push(...rows);return rows },
   },
   entities: {
     list: async (type, projectId) => memory[type].filter(x => x.project_id === projectId),
-    create: async (type, data) => { const now = new Date().toISOString(); const project=memory.projects.find(item=>item.id===data.project_id);const payload=['procurements','supplier_quotes','supplier_contracts'].includes(type)?{...data,currency:project?.currency||'XOF'}:data; const item = { ...payload, id: crypto.randomUUID(), created_at: now, updated_at: now }; memory[type].push(item); return item },
-    update: async (type, id, data) => { const current=memory[type].find(x => x.id === id);const project=memory.projects.find(item=>item.id===current?.project_id);const payload=['procurements','supplier_quotes','supplier_contracts'].includes(type)?{...data,currency:project?.currency||'XOF'}:data;return Object.assign(current,payload,{ updated_at:new Date().toISOString() }) },
-    remove: async (type, id) => { memory[type] = memory[type].filter(x => x.id !== id);if(type==='tasks')memory.task_dependencies=memory.task_dependencies.filter(link=>link.task_id!==id&&link.predecessor_task_id!==id);if(type==='custom_fields')memory.custom_field_values=memory.custom_field_values.filter(value=>value.field_id!==id);return { ok: true } },
+    create: async (type, data) => { const now = new Date().toISOString(); const project=memory.projects.find(item=>item.id===data.project_id);const payload=['procurements','supplier_quotes','supplier_contracts'].includes(type)?{...data,currency:project?.currency||'XOF'}:data; const item = { ...payload, id: crypto.randomUUID(), created_at: now, updated_at: now }; memory[type].push(item);if(type==='tasks')previewRollupParent(item.parent_task_id);return item },
+    update: async (type, id, data) => { const current=memory[type].find(x => x.id === id),previous=type==='tasks'?{...current}:null;const project=memory.projects.find(item=>item.id===current?.project_id);const payload=['procurements','supplier_quotes','supplier_contracts'].includes(type)?{...data,currency:project?.currency||'XOF'}:data;Object.assign(current,payload,{ updated_at:new Date().toISOString() });if(type==='tasks'){previewRollupParent(previous?.parent_task_id);previewRollupParent(current.parent_task_id);if(previous?.status!=='Terminé'&&current.status==='Terminé')previewNextRecurrence(current)}return current },
+    remove: async (type, id) => { const previous=type==='tasks'?memory.tasks.find(row=>row.id===id):null;memory[type] = memory[type].filter(x => x.id !== id);if(type==='tasks'){memory.task_dependencies=memory.task_dependencies.filter(link=>link.task_id!==id&&link.predecessor_task_id!==id);previewRollupParent(previous?.parent_task_id)}if(type==='custom_fields')memory.custom_field_values=memory.custom_field_values.filter(value=>value.field_id!==id);return { ok: true } },
   },
   supplierDocuments: {
     attach: async (metadata) => { const item = { ...metadata, id: crypto.randomUUID(), file_name: 'document-local.pdf' }; memory.supplier_documents.push(item); return item },

@@ -7,6 +7,11 @@ contextBridge.exposeInMainWorld('kavelyo', {
     update: (id, data) => ipcRenderer.invoke('projects:update', id, data),
     uploadLogo: (id) => ipcRenderer.invoke('project-logo:attach', id),
   },
+  templates: {
+    list: () => ipcRenderer.invoke('project-templates:list'),
+    create: (data) => ipcRenderer.invoke('project-templates:create', data),
+    remove: (id) => ipcRenderer.invoke('project-templates:delete', id),
+  },
   media: {
     attach: (metadata) => ipcRenderer.invoke('media:attach', metadata),
   },

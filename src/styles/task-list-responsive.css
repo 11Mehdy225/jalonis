@@ -32,6 +32,7 @@
 .app-shell .resolution-state { color: var(--ui-muted); white-space: nowrap; }
 .app-shell .resolution-state.resolved { color: var(--ui-success); font-weight: 700; }
 .app-shell .inline-date { width: 142px; }
+.app-shell .task-title-cell>em{padding:2px 6px;border-radius:999px;background:#efeeff;color:#554dd4;font-size:10px;font-style:normal;white-space:nowrap}.app-shell .task-title-cell>svg{flex:none}
 
 @media (max-width: 720px) {
   .app-shell .task-list-card { border: 0; background: transparent; box-shadow: none; overflow: visible; }
