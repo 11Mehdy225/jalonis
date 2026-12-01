@@ -88,6 +88,7 @@ class KavelyoDatabase {
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY, full_name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
         phone TEXT, job_title TEXT, status TEXT DEFAULT 'Actif', timezone TEXT DEFAULT 'Africa/Abidjan',
+        preferred_language TEXT DEFAULT 'fr',
         notify_email INTEGER DEFAULT 1, notify_whatsapp INTEGER DEFAULT 0,
         created_at TEXT NOT NULL, updated_at TEXT NOT NULL
       );
@@ -368,6 +369,7 @@ class KavelyoDatabase {
     ensureColumn('users', 'daily_digest', 'INTEGER DEFAULT 1')
     ensureColumn('users', 'quiet_start', "TEXT DEFAULT '20:00'")
     ensureColumn('users', 'quiet_end', "TEXT DEFAULT '07:00'")
+    ensureColumn('users', 'preferred_language', "TEXT DEFAULT 'fr'")
     ensureColumn('comments', 'author_id', 'TEXT')
     ensureColumn('comments', 'mentioned_user_ids', "TEXT DEFAULT '[]'")
     ensureColumn('notifications', 'recipient_id', 'TEXT')
@@ -413,7 +415,7 @@ class KavelyoDatabase {
   getWorkspace() {
     const workspace = this.ensureLocalWorkspace()
     const members = this.db.prepare(`SELECT wm.id membership_id, wm.role, wm.status membership_status,
-      u.id, u.full_name, u.email, u.phone, u.job_title, u.status, u.timezone, u.notify_email, u.notify_whatsapp,
+      u.id, u.full_name, u.email, u.phone, u.job_title, u.status, u.timezone, u.preferred_language, u.notify_email, u.notify_whatsapp,
       u.notify_in_app, u.notify_assignments, u.notify_status_changes, u.notify_comments, u.daily_digest, u.quiet_start, u.quiet_end
       FROM workspace_members wm JOIN users u ON u.id=wm.user_id
       WHERE wm.workspace_id=? ORDER BY CASE wm.role WHEN 'Propriétaire' THEN 0 WHEN 'Administrateur' THEN 1 WHEN 'Chef de projet' THEN 2 ELSE 3 END, u.full_name`).all(workspace.id)
@@ -511,7 +513,8 @@ class KavelyoDatabase {
     if(!user)throw new Error('Utilisateur local introuvable')
     const fullName=String(data.full_name||'').trim()
     if(fullName.length<2||fullName.length>80)throw new Error('Le nom doit contenir entre 2 et 80 caractères')
-    this.db.prepare('UPDATE users SET full_name=?,phone=?,job_title=?,timezone=?,updated_at=? WHERE id=?').run(fullName,String(data.phone||'').trim(),String(data.job_title||'').trim(),data.timezone||'Africa/Abidjan',new Date().toISOString(),user.id)
+    const preferredLanguage=data.preferred_language==='en'?'en':'fr'
+    this.db.prepare('UPDATE users SET full_name=?,phone=?,job_title=?,timezone=?,preferred_language=?,updated_at=? WHERE id=?').run(fullName,String(data.phone||'').trim(),String(data.job_title||'').trim(),data.timezone||'Africa/Abidjan',preferredLanguage,new Date().toISOString(),user.id)
     return this.getWorkspace()
   }
 

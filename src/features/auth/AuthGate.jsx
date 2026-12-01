@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, Cloud, GraduationCap, HardDrive, Laptop, LockKeyhole, Monitor, RefreshCw, Sparkles, ShieldCheck } from 'lucide-react'
 import { cloudAuth, isCloudConfigured } from '../../services/supabase'
+import { LANGUAGE_OPTIONS, useLanguage } from '../../services/language'
 import { LEGAL_VERSION, LegalNotice, LegalTerms, Licenses, Privacy, SalesTerms, Support } from './legalContent'
 import '../../styles/auth.css'
 
@@ -20,6 +21,8 @@ const defaultSeo={
 const setMeta=(selector,value)=>document.querySelector(selector)?.setAttribute('content',value)
 
 export default function AuthGate({ children }) {
+  const [language,setLanguage]=useLanguage()
+  const requestedLanguage=new URLSearchParams(window.location.search).get('lang')
   const desktop = Boolean(window.kavelyo)
   const desktopMode=desktop?(localStorage.getItem('kavelyo-desktop-mode')||localStorage.getItem('jalonis-desktop-mode')):null
   if(desktopMode&&!localStorage.getItem('kavelyo-desktop-mode'))localStorage.setItem('kavelyo-desktop-mode',desktopMode)
@@ -28,7 +31,7 @@ export default function AuthGate({ children }) {
   const [session, setSession] = useState(localDesktop ? { desktop: true } : null)
   const [checking, setChecking] = useState(!localDesktop && isCloudConfigured)
   const preview = new URLSearchParams(window.location.search).get('preview') === '1'
-  const [authOpen, setAuthOpen] = useState(cloudDesktop)
+  const [authOpen, setAuthOpen] = useState(cloudDesktop||new URLSearchParams(window.location.search).get('auth')==='1')
   const [inviteSetup,setInviteSetup]=useState(()=>new URLSearchParams(window.location.search).get('invited')==='1')
   const [resetSetup,setResetSetup]=useState(()=>new URLSearchParams(window.location.search).get('reset')==='1')
   const [trainingToken,setTrainingToken]=useState(()=>{const token=new URLSearchParams(window.location.search).get('training')||localStorage.getItem('kavelyo-training-token')||'';if(token)localStorage.setItem('kavelyo-training-token',token);return token})
@@ -52,6 +55,10 @@ export default function AuthGate({ children }) {
   }, [localDesktop])
 
   useEffect(()=>{
+    if(requestedLanguage==='fr'||requestedLanguage==='en')setLanguage(requestedLanguage)
+  },[requestedLanguage])
+
+  useEffect(()=>{
     const parameters=new URLSearchParams(window.location.search)
     const technical=['preview','reset','invited','training'].some(name=>parameters.has(name))
     setMeta('meta[name="robots"]',technical?'noindex,nofollow':'index,follow,max-image-preview:large,max-snippet:-1,max-video-preview:-1')
@@ -73,7 +80,7 @@ export default function AuthGate({ children }) {
   if (localDesktop || session || preview) return children
   if (checking) return <div className="auth-loading"><Sparkles size={30}/><b>Ouverture de votre espace Kavelyo…</b></div>
   if(publicPage)return <PublicPage page={publicPage} supportEmail={supportEmail} onBack={closePublicPage} onConnect={()=>{closePublicPage();setAuthOpen(true)}} onNavigate={openPublicPage}/>
-  if (authOpen) return <AuthScreen cloudReady={isCloudConfigured} onBack={()=>{if(cloudDesktop){localStorage.removeItem('kavelyo-desktop-mode');window.location.reload()}else setAuthOpen(false)}} onPreview={openPreview} desktop={cloudDesktop} onPublicPage={openPublicPage}/>
+  if (authOpen) return <AuthScreen language={language} onLanguage={setLanguage} cloudReady={isCloudConfigured} onBack={()=>{if(cloudDesktop){localStorage.removeItem('kavelyo-desktop-mode');window.location.reload()}else setAuthOpen(false)}} onPreview={openPreview} desktop={cloudDesktop} onPublicPage={openPublicPage}/>
   return <WelcomeScreen onConnect={() => setAuthOpen(true)} onPreview={openPreview} onPublicPage={openPublicPage}/>
 }
 
@@ -105,7 +112,7 @@ function WelcomeScreen({ onConnect, onPreview, onPublicPage }) {
       <div className="welcome-aurora welcome-aurora-two"/>
       <header className="welcome-header">
         <div className="welcome-brand"><img src="./assets/kavelyo-logo.png" alt="Logo Kavelyo"/><b>Kavelyo</b></div>
-        <nav className="welcome-main-nav" aria-label="Navigation principale"><a href="#fonctionnalites">Fonctionnalités</a><details className="welcome-market-menu"><summary>Langues</summary><div><a href="/">Français</a><a href="/en/" lang="en">English</a></div></details><button onClick={()=>onPublicPage('pricing')}>Tarifs</button></nav>
+        <nav className="welcome-main-nav" aria-label="Navigation principale"><a href="#fonctionnalites">Fonctionnalités</a><details className="welcome-market-menu"><summary>Langues</summary><div><a href="/?lang=fr">Français</a><a href="/en/?lang=en" lang="en">English</a></div></details><button onClick={()=>onPublicPage('pricing')}>Tarifs</button></nav>
         <button className="welcome-login-top" onClick={onConnect}>Se connecter <ArrowRight size={15}/></button>
       </header>
 
@@ -128,7 +135,7 @@ function WelcomeScreen({ onConnect, onPreview, onPublicPage }) {
         <button className="welcome-primary" onClick={onConnect}>Commencer avec Kavelyo <ArrowRight size={17}/></button>
         <button className="welcome-secondary" onClick={onPreview}>Parcourir l’interface en mode aperçu</button>
         <small>Découvrez Kavelyo sans créer de compte.</small>
-        <nav className="welcome-mobile-markets" aria-label="Langues Kavelyo"><a href="/">Français</a><a href="/en/" lang="en">English</a></nav>
+        <nav className="welcome-mobile-markets" aria-label="Langues Kavelyo"><a href="/?lang=fr">Français</a><a href="/en/?lang=en" lang="en">English</a></nav>
       </section>
     </div>
 
@@ -146,40 +153,49 @@ function WelcomeScreen({ onConnect, onPreview, onPublicPage }) {
       <section className="welcome-desktop-soon"><div><span>APPLICATIONS DESKTOP</span><h2>Kavelyo arrive bientôt sur macOS et Windows</h2><p>Retrouvez le même compte, les mêmes espaces et les mêmes projets dans une application dédiée. Les téléchargements seront proposés après la finalisation des contrôles de sécurité et de signature.</p></div><div className="desktop-soon-platforms"><article><Laptop/><span><b>macOS</b><small>Bientôt disponible</small></span></article><article><Monitor/><span><b>Windows</b><small>Bientôt disponible</small></span></article></div></section>
       <div className="welcome-faq"><h2>Questions fréquentes</h2><details><summary>À quoi sert un logiciel de gestion de projet ?</summary><p>Il centralise la planification, les responsabilités, les échéances, les documents, les budgets, les risques et les échanges afin que l’équipe travaille avec une information commune et à jour.</p></details><details><summary>Kavelyo permet-il de travailler en équipe ?</summary><p>Oui. Chaque collaborateur possède son propre compte et ses propres droits. Le responsable peut donner accès à un ou plusieurs projets sans communiquer son mot de passe.</p></details><details><summary>Peut-on gérer des projets Agile et Scrum ?</summary><p>Oui. Kavelyo prend en charge le backlog, les sprints, les user stories, le Kanban et les événements Scrum, tout en permettant de les combiner avec une planification prédictive.</p></details><details><summary>Peut-on utiliser Kavelyo partout dans le monde ?</summary><p>Oui. Kavelyo est une application Web accessible depuis un navigateur sur ordinateur ou mobile. Une présentation internationale en anglais est également disponible.</p></details></div>
       <div className="welcome-seo-cta"><span>PRÊT À PILOTER AUTREMENT ?</span><h2>Créez votre espace de gestion de projet</h2><div><button className="welcome-primary" onClick={onConnect}>Commencer maintenant <ArrowRight size={17}/></button><button className="welcome-secondary" onClick={()=>onPublicPage('pricing')}>Consulter les tarifs</button></div></div>
-      <footer className="welcome-seo-footer"><p className="welcome-publisher">Kavelyo est conçu et édité par Ronna Group.</p><nav className="welcome-footer-markets" aria-label="Langues Kavelyo"><a href="/">Français</a><a href="/en/" lang="en">English</a></nav><nav className="welcome-footer-links"><button onClick={()=>onPublicPage('pricing')}>Tarifs</button><button onClick={()=>onPublicPage('legal')}>Mentions légales</button><button onClick={()=>onPublicPage('terms')}>Conditions d’utilisation</button><button onClick={()=>onPublicPage('sales')}>Vente & abonnements</button><button onClick={()=>onPublicPage('privacy')}>Confidentialité</button><button onClick={()=>onPublicPage('licenses')}>Droits & licences</button><button onClick={()=>onPublicPage('support')}>Support</button></nav><small>© 2026 Ronna Group · Tous droits réservés.</small></footer>
+      <footer className="welcome-seo-footer"><p className="welcome-publisher">Kavelyo est conçu et édité par Ronna Group.</p><nav className="welcome-footer-markets" aria-label="Langues Kavelyo"><a href="/?lang=fr">Français</a><a href="/en/?lang=en" lang="en">English</a></nav><nav className="welcome-footer-links"><button onClick={()=>onPublicPage('pricing')}>Tarifs</button><button onClick={()=>onPublicPage('legal')}>Mentions légales</button><button onClick={()=>onPublicPage('terms')}>Conditions d’utilisation</button><button onClick={()=>onPublicPage('sales')}>Vente & abonnements</button><button onClick={()=>onPublicPage('privacy')}>Confidentialité</button><button onClick={()=>onPublicPage('licenses')}>Droits & licences</button><button onClick={()=>onPublicPage('support')}>Support</button></nav><small>© 2026 Ronna Group · Tous droits réservés.</small></footer>
     </section>
   </main>
 }
 
-function AuthScreen({ cloudReady, onBack, onPreview, desktop=false, onPublicPage }) {
+function AuthScreen({ language, onLanguage, cloudReady, onBack, onPreview, desktop=false, onPublicPage }) {
   const [mode, setMode] = useState('login')
-  const [form, setForm] = useState({ accountType: 'Personnel',termsAccepted:false })
+  const [form, setForm] = useState({ accountType: 'Personnel',preferredLanguage:language,termsAccepted:false })
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const change = event => setForm({ ...form, [event.target.name]: event.target.type==='checkbox'?event.target.checked:event.target.value })
+  useEffect(()=>setForm(current=>({...current,preferredLanguage:language})),[language])
+  const english=language==='en'
+  const text=english?{
+    securePending:'Secure sign-in is being activated. Please use preview mode for now.',resetSent:'A secure link has been sent to this address.',created:'Account created. Check your email to confirm your registration.',failed:'Unable to sign in',loginTitle:'Return to your workspace',forgotTitle:'Reset your access',signupTitle:'Get started with Kavelyo',loginDescription:'Sign in to continue working on your projects.',forgotDescription:'We will send a secure link to your email address.',signupDescription:'Create your secure workspace.',welcome:'WELCOME',back:'Home',cloud:'KAVELYO CLOUD',hero:'One vision.\nThe whole team in motion.',heroText:'Coordinate expertise, maintain momentum and guide every project to delivery.',featureOne:'PMP, Scrum and suppliers',featureTwo:'Web and Desktop application',featureThree:'Data isolated by organization',soon:'Sign-in coming soon',soonText:'The secure database is being configured.',backLogin:'Back to sign in',login:'Sign in',signup:'Create an account',fullName:'Full name',accountType:'Account type',personal:'Personal',organization:'Organization',organizationName:'Organization name',language:'Preferred language',email:'Email address',password:'Password',accept:'I accept the',terms:'terms of use',sales:'sales and subscription terms',privacy:'privacy policy',forgot:'Forgot your password?',send:'Send the link',create:'Create my workspace',or:'or',preview:desktop?'Use local storage on this computer':'Continue without an account in preview mode'
+  }:{securePending:'La connexion sécurisée est en cours d’activation. Utilisez le mode aperçu pour le moment.',resetSent:'Un lien sécurisé vient d’être envoyé à cette adresse.',created:'Compte créé. Consultez votre e-mail pour confirmer votre inscription.',failed:'Connexion impossible',loginTitle:'Retrouvez votre espace',forgotTitle:'Réinitialiser votre accès',signupTitle:'Commencez avec Kavelyo',loginDescription:'Connectez-vous pour reprendre vos projets.',forgotDescription:'Nous vous enverrons un lien sécurisé par e-mail.',signupDescription:'Créez votre espace de travail sécurisé.',welcome:'BIENVENUE',back:'Accueil',cloud:'KAVELYO CLOUD',hero:'Une vision.\nToute l’équipe en mouvement.',heroText:'Coordonnez les expertises, gardez le rythme et conduisez chaque projet jusqu’à sa livraison.',featureOne:'PMP, Scrum et fournisseurs',featureTwo:'Application web et Desktop',featureThree:'Données isolées par organisation',soon:'Connexion bientôt disponible',soonText:'La base sécurisée est en cours de configuration.',backLogin:'Retour à la connexion',login:'Connexion',signup:'Créer un compte',fullName:'Nom complet',accountType:'Type de compte',personal:'Personnel',organization:'Organisation',organizationName:"Nom de l’organisation",language:'Langue préférée',email:'Adresse e-mail',password:'Mot de passe',accept:"J’accepte les",terms:"conditions d’utilisation",sales:"conditions de vente et d’abonnement",privacy:'politique de confidentialité',forgot:'Mot de passe oublié ?',send:'Envoyer le lien',create:'Créer mon espace',or:'ou',preview:desktop?'Utiliser le stockage local sur cet ordinateur':'Continuer sans compte en mode aperçu'}
+  const change = event => {
+    const value=event.target.type==='checkbox'?event.target.checked:event.target.value
+    setForm({ ...form, [event.target.name]: value })
+    if(event.target.name==='preferredLanguage')onLanguage(value)
+  }
   const submit = async event => {
     event.preventDefault(); setError(''); setMessage('')
     if (!cloudReady) {
-      setError('La connexion sécurisée est en cours d’activation. Utilisez le mode aperçu pour le moment.')
+      setError(text.securePending)
       return
     }
     try {
-      if(mode==='forgot'){await cloudAuth.resetPassword(form.email);setMessage('Un lien sécurisé vient d’être envoyé à cette adresse.');return}
+      if(mode==='forgot'){await cloudAuth.resetPassword(form.email);setMessage(text.resetSent);return}
       if (mode === 'login') await cloudAuth.signIn(form.email, form.password)
       else {
         const result = await cloudAuth.signUp(form)
-        if (!result.session) setMessage('Compte créé. Consultez votre e-mail pour confirmer votre inscription.')
+        if (!result.session) setMessage(text.created)
       }
-    } catch (reason) { setError(reason.message || 'Connexion impossible') }
+    } catch (reason) { setError(reason.message || text.failed) }
   }
-  const heading=mode==='login'?'Retrouvez votre espace':mode==='forgot'?'Réinitialiser votre accès':'Commencez avec Kavelyo'
-  const description=mode==='login'?'Connectez-vous pour reprendre vos projets.':mode==='forgot'?'Nous vous enverrons un lien sécurisé par e-mail.':'Créez votre espace de travail sécurisé.'
+  const heading=mode==='login'?text.loginTitle:mode==='forgot'?text.forgotTitle:text.signupTitle
+  const description=mode==='login'?text.loginDescription:mode==='forgot'?text.forgotDescription:text.signupDescription
   return <main className="auth-page">
-    <section className="auth-presentation"><img className="auth-conductor-fresco" src="./assets/kavelyo-team-conductor.png" alt=""/><button className="auth-back" onClick={onBack}><ArrowLeft size={16}/> Accueil</button><img className="auth-logo" src="./assets/kavelyo-logo.png" alt="Logo Kavelyo"/><span>KAVELYO CLOUD</span><h1>Une vision.<br/>Toute l’équipe en mouvement.</h1><p>Coordonnez les expertises, gardez le rythme et conduisez chaque projet jusqu’à sa livraison.</p><ul><li><CheckCircle2/>PMP, Scrum et fournisseurs</li><li><CheckCircle2/>Application web et Desktop</li><li><CheckCircle2/>Données isolées par organisation</li></ul></section>
-    <section className="auth-panel"><div className="auth-card"><div className="auth-card-heading"><span>BIENVENUE</span><h2>{heading}</h2><p>{description}</p></div>{!cloudReady&&<div className="cloud-pending"><Sparkles size={16}/><span><b>Connexion bientôt disponible</b>La base sécurisée est en cours de configuration.</span></div>}
-      {mode==='forgot'?<button className="auth-mode-back" onClick={()=>{setMode('login');setMessage('');setError('')}}><ArrowLeft size={14}/>Retour à la connexion</button>:<div className="auth-switch"><button className={mode==='login'?'active':''} onClick={()=>setMode('login')}>Connexion</button><button className={mode==='signup'?'active':''} onClick={()=>setMode('signup')}>Créer un compte</button></div>}
-      <form onSubmit={submit}>{mode==='signup'&&<><label>Nom complet<input required name="fullName" value={form.fullName||''} onChange={change}/></label><label>Type de compte<select name="accountType" value={form.accountType} onChange={change}><option>Personnel</option><option>Organisation</option></select></label>{form.accountType==='Organisation'&&<label>Nom de l’organisation<input required name="workspaceName" value={form.workspaceName||''} onChange={change}/></label>}</>}<label>Adresse e-mail<input required type="email" name="email" value={form.email||''} onChange={change}/></label>{mode!=='forgot'&&<label>Mot de passe<input required minLength="8" type="password" name="password" value={form.password||''} onChange={change}/></label>}{mode==='signup'&&<label className="auth-terms"><input required type="checkbox" name="termsAccepted" checked={form.termsAccepted} onChange={change}/><span>J’accepte les <button type="button" onClick={()=>onPublicPage('terms')}>conditions d’utilisation</button>, les <button type="button" onClick={()=>onPublicPage('sales')}>conditions de vente et d’abonnement</button> et la <button type="button" onClick={()=>onPublicPage('privacy')}>politique de confidentialité</button> (version {LEGAL_VERSION}).</span></label>}{mode==='login'&&<button type="button" className="forgot-password" onClick={()=>{setMode('forgot');setError('');setMessage('')}}>Mot de passe oublié ?</button>}{error&&<p className="auth-error">{error}</p>}{message&&<p className="auth-success">{message}</p>}<button className="auth-submit"><LockKeyhole size={16}/>{mode==='login'?'Se connecter':mode==='forgot'?'Envoyer le lien':'Créer mon espace'}</button></form>
-      <div className="auth-preview-divider"><span>ou</span></div><button type="button" className="auth-preview-button" onClick={onPreview}>{desktop?'Utiliser le stockage local sur cet ordinateur':'Continuer sans compte en mode aperçu'}</button>
+    <section className="auth-presentation"><img className="auth-conductor-fresco" src="./assets/kavelyo-team-conductor.png" alt=""/><button className="auth-back" onClick={onBack}><ArrowLeft size={16}/> {text.back}</button><img className="auth-logo" src="./assets/kavelyo-logo.png" alt="Logo Kavelyo"/><span>{text.cloud}</span><h1>{text.hero.split('\n').map((line,index)=><span key={line}>{line}{index===0&&<br/>}</span>)}</h1><p>{text.heroText}</p><ul><li><CheckCircle2/>{text.featureOne}</li><li><CheckCircle2/>{text.featureTwo}</li><li><CheckCircle2/>{text.featureThree}</li></ul></section>
+    <section className="auth-panel"><div className="auth-card"><div className="auth-card-heading"><span>{text.welcome}</span><h2>{heading}</h2><p>{description}</p></div>{!cloudReady&&<div className="cloud-pending"><Sparkles size={16}/><span><b>{text.soon}</b>{text.soonText}</span></div>}
+      {mode==='forgot'?<button className="auth-mode-back" onClick={()=>{setMode('login');setMessage('');setError('')}}><ArrowLeft size={14}/>{text.backLogin}</button>:<div className="auth-switch"><button className={mode==='login'?'active':''} onClick={()=>setMode('login')}>{text.login}</button><button className={mode==='signup'?'active':''} onClick={()=>setMode('signup')}>{text.signup}</button></div>}
+      <form onSubmit={submit}>{mode==='signup'&&<><label>{text.fullName}<input required name="fullName" value={form.fullName||''} onChange={change}/></label><label>{text.accountType}<select name="accountType" value={form.accountType} onChange={change}><option value="Personnel">{text.personal}</option><option value="Organisation">{text.organization}</option></select></label>{form.accountType==='Organisation'&&<label>{text.organizationName}<input required name="workspaceName" value={form.workspaceName||''} onChange={change}/></label>}<label>{text.language}<select name="preferredLanguage" value={form.preferredLanguage} onChange={change}>{LANGUAGE_OPTIONS.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label></>}<label>{text.email}<input required type="email" name="email" value={form.email||''} onChange={change}/></label>{mode!=='forgot'&&<label>{text.password}<input required minLength="8" type="password" name="password" value={form.password||''} onChange={change}/></label>}{mode==='signup'&&<label className="auth-terms"><input required type="checkbox" name="termsAccepted" checked={form.termsAccepted} onChange={change}/><span>{text.accept} <button type="button" onClick={()=>onPublicPage('terms')}>{text.terms}</button>, <button type="button" onClick={()=>onPublicPage('sales')}>{text.sales}</button> &amp; <button type="button" onClick={()=>onPublicPage('privacy')}>{text.privacy}</button> (version {LEGAL_VERSION}).</span></label>}{mode==='login'&&<button type="button" className="forgot-password" onClick={()=>{setMode('forgot');setError('');setMessage('')}}>{text.forgot}</button>}{error&&<p className="auth-error">{error}</p>}{message&&<p className="auth-success">{message}</p>}<button className="auth-submit"><LockKeyhole size={16}/>{mode==='login'?text.login:mode==='forgot'?text.send:text.create}</button></form>
+      <div className="auth-preview-divider"><span>{text.or}</span></div><button type="button" className="auth-preview-button" onClick={onPreview}>{text.preview}</button>
     </div></section>
   </main>
 }

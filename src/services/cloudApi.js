@@ -233,7 +233,7 @@ export const cloudApi = {
       return selectWorkspace(result.workspace_id)
     },
     updateProfile: async data => {
-      const user=await currentUser(),allowed=['full_name','phone','job_title','timezone']
+      const user=await currentUser(),allowed=['full_name','phone','job_title','timezone','preferred_language']
       const profile=Object.fromEntries(Object.entries(data).filter(([key])=>allowed.includes(key)))
       unwrap(await supabase.from('profiles').update(profile).eq('id',user.id))
       return workspaceState()

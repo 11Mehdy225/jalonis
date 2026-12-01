@@ -18,12 +18,12 @@ export const cloudAuth = {
     if (error) throw error
     return data
   },
-  signUp: async ({ email, password, fullName, accountType, workspaceName, termsAccepted }) => {
+  signUp: async ({ email, password, fullName, accountType, workspaceName, preferredLanguage='fr', termsAccepted }) => {
     if(!termsAccepted)throw new Error('Vous devez accepter les conditions et la politique de confidentialité.')
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { full_name: fullName, account_type: accountType, workspace_name: workspaceName, legal_accepted: true, terms_version: LEGAL_VERSION, sales_version: LEGAL_VERSION, privacy_version: LEGAL_VERSION } },
+      options: { data: { full_name: fullName, account_type: accountType, workspace_name: workspaceName, preferred_language: preferredLanguage, legal_accepted: true, terms_version: LEGAL_VERSION, sales_version: LEGAL_VERSION, privacy_version: LEGAL_VERSION } },
     })
     if (error) throw error
     return data
