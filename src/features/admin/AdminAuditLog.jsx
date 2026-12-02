@@ -1,0 +1,22 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Download, History, RefreshCw, Search } from 'lucide-react'
+
+const labels={
+  'subscription.updated':'Abonnement modifié','promotion.created':'Code promotionnel créé','promotion.activated':'Code promotionnel réactivé','promotion.deactivated':'Code promotionnel désactivé','promotion.updated':'Code promotionnel modifié',
+  'notification_channel.enabled':'Canal activé','notification_channel.disabled':'Canal désactivé','backup.verification.recorded':'Preuve de restauration enregistrée',
+  'incident.open':'Incident rouvert','incident.investigating':'Incident pris en charge','incident.resolved':'Incident résolu','incident.ignored':'Incident ignoré',
+  'privacy_request.in_review':'Demande personnelle prise en charge','privacy_request.approved':'Demande personnelle approuvée','privacy_request.completed':'Demande personnelle terminée','privacy_request.rejected':'Demande personnelle refusée','privacy_request.anonymized':'Compte anonymisé',
+  'manual_payment.approved':'Paiement manuel approuvé','manual_payment.rejected':'Paiement manuel refusé',
+}
+const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'medium'}).format(new Date(value))
+const csvCell=value=>{let text=typeof value==='string'?value:JSON.stringify(value??'');if(/^[=+\-@]/.test(text))text=`'${text}`;return `"${text.replaceAll('"','""')}"`}
+
+export default function AdminAuditLog({onLoad}){
+  const [rows,setRows]=useState([]),[query,setQuery]=useState(''),[action,setAction]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
+  const load=async()=>{setBusy(true);setError('');try{setRows(await onLoad())}catch(reason){setError(reason.message||'Journal indisponible.')}finally{setBusy(false)}}
+  useEffect(()=>{load()},[])
+  const actions=useMemo(()=>[...new Set(rows.map(row=>row.action))].sort(),[rows])
+  const filtered=useMemo(()=>{const needle=query.trim().toLowerCase();return rows.filter(row=>(!action||row.action===action)&&(!needle||[labels[row.action],row.action,row.actor_name,row.actor_email,row.workspace_name,row.entity_type,row.justification].some(value=>String(value||'').toLowerCase().includes(needle))))},[rows,query,action])
+  const exportCsv=()=>{const header=['Date','Action','Administrateur','E-mail','Espace','Entité','Identifiant','Résultat','Justification','Détails'];const lines=[header,...filtered.map(row=>[row.created_at,labels[row.action]||row.action,row.actor_name,row.actor_email,row.workspace_name,row.entity_type,row.entity_id,row.outcome,row.justification,row.metadata])].map(columns=>columns.map(csvCell).join(';')).join('\n');const blob=new Blob([`\ufeff${lines}`],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`kavelyo-journal-audit-${new Date().toISOString().slice(0,10)}.csv`;link.click();URL.revokeObjectURL(url)}
+  return <section className="card admin-audit"><header><div><History size={20}/><span><h3>Journal d’audit</h3><p>Historique immuable des actions d’administration Kavelyo.</p></span></div><div><button className="btn ghost" onClick={load} disabled={busy}><RefreshCw size={14} className={busy?'spin':''}/>Actualiser</button><button className="btn ghost" onClick={exportCsv} disabled={!filtered.length}><Download size={14}/>Exporter CSV</button></div></header>{error&&<div className="app-error">{error}</div>}<div className="admin-audit-filters"><label><Search size={15}/><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Action, administrateur, espace…"/></label><select value={action} onChange={event=>setAction(event.target.value)}><option value="">Toutes les actions</option>{actions.map(value=><option key={value} value={value}>{labels[value]||value}</option>)}</select><small>{filtered.length} entrée(s)</small></div><div className="admin-audit-list">{filtered.map(row=><article key={row.id}><time>{date(row.created_at)}</time><span><b>{labels[row.action]||row.action}</b><small>{row.actor_name||'Administrateur'} · {row.workspace_name||'Plateforme Kavelyo'}</small>{row.justification&&<p>{row.justification}</p>}</span><em className={row.outcome}>{row.outcome==='success'?'Réussie':'Échec'}</em><details><summary>Détails</summary><pre>{JSON.stringify(row.metadata||{},null,2)}</pre></details></article>)}{!filtered.length&&!busy&&<p className="monitor-clear"><History/>Aucune action ne correspond aux filtres.</p>}</div></section>
+}

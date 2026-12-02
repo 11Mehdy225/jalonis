@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, BellRing, BookOpen, Building2, CalendarPlus, CircleDollarSign, Copy, FolderKanban, GraduationCap, Mail, PauseCircle, PlayCircle, RefreshCw, ShieldCheck, TicketPercent, TrendingUp, UserPlus, Users } from 'lucide-react'
 import MonitoringCenter from './MonitoringCenter'
+import AdminAuditLog from './AdminAuditLog'
 import PrivacyRequestsPanel from './PrivacyRequestsPanel'
 import '../../styles/privacy-admin.css'
+import '../../styles/admin-audit.css'
 
 const money=(amount,currency='XOF')=>new Intl.NumberFormat('fr-FR',{style:'currency',currency,maximumFractionDigits:currency==='XOF'?0:2}).format(Number(amount||0))
 const shortDate=value=>value?new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(value)):'—'
 
-export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onManageIncident,onPrivacyRequests,onManagePrivacyRequest,onManage,onCreatePromotion,onSetPromotionActive,onUpdateChannel,onTrainingOverview,onCreateTrainingPartner,onCreateTrainingSession,onAddTrainingLearners,onSetTrainingSessionStatus}){
+export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onManageIncident,onAudit,onPrivacyRequests,onManagePrivacyRequest,onManage,onCreatePromotion,onSetPromotionActive,onUpdateChannel,onTrainingOverview,onCreateTrainingPartner,onCreateTrainingSession,onAddTrainingLearners,onSetTrainingSessionStatus}){
   const [data,setData]=useState(null),[readiness,setReadiness]=useState(null),[training,setTraining]=useState(null),[trainingError,setTrainingError]=useState(''),[query,setQuery]=useState(''),[busy,setBusy]=useState(''),[error,setError]=useState('')
   const load=async()=>{
     setBusy('load');setError('');setTrainingError('')
@@ -53,6 +55,7 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
       data={readiness}
     />}
     <MonitoringCenter onLoad={onMonitoring} onManageIncident={onManageIncident}/>
+    <AdminAuditLog onLoad={onAudit}/>
     <PrivacyRequestsPanel onLoad={onPrivacyRequests} onManage={onManagePrivacyRequest}/>
     {trainingError&&<section className="card admin-feature-unavailable"><i><GraduationCap size={20}/></i><span><b>Partenaires de formation</b><p>{trainingError}</p></span><button className="btn ghost" onClick={load} disabled={Boolean(busy)}><RefreshCw size={15}/>Réessayer</button></section>}
     {training&&<TrainingPartnerManager data={training} plans={plans} busy={busy} onCreatePartner={payload=>trainingAction('partner',onCreateTrainingPartner,payload)} onCreateSession={payload=>trainingAction('session',onCreateTrainingSession,payload)} onAddLearners={payload=>trainingAction('learners',onAddTrainingLearners,payload)} onSetStatus={payload=>trainingAction('status',onSetTrainingSessionStatus,payload)}/>}

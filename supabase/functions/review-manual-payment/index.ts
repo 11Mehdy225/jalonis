@@ -18,6 +18,7 @@ Deno.serve(async request=>{
     if(!requestId||!['approved','rejected'].includes(decision))return json({error:'Demande ou décision invalide.'},400)
     const {data:transactionId,error}=await admin.rpc('review_manual_payment',{request_id:requestId,reviewer_id:user.id,decision,review_note:note})
     if(error)throw error
+    await admin.rpc('record_platform_admin_audit',{p_actor_id:user.id,p_action:`manual_payment.${decision}`,p_entity_type:'manual_payment_request',p_entity_id:requestId,p_justification:note,p_metadata:{transaction_id:transactionId}})
     return json({ok:true,transaction_id:transactionId,status:decision})
   }catch(error){return json({error:error instanceof Error?error.message:'Impossible de traiter cette demande.'},500)}
 })

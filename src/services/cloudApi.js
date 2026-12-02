@@ -160,6 +160,7 @@ export const cloudApi = {
     readiness: async () => {const {data,error}=await supabase.functions.invoke('platform-readiness');if(error)throw error;return data},
     monitoring: async () => {const {data,error}=await supabase.functions.invoke('platform-monitoring',{method:'GET'});if(error)throw error;return data},
     manageIncident: async payload => {const {data,error}=await supabase.functions.invoke('platform-monitoring',{body:payload});if(error)throw error;return data},
+    audit: async () => unwrap(await supabase.rpc('platform_admin_audit_feed',{p_limit:1000})),
     alerts: async () => {const user=await currentUser();return unwrap(await supabase.from('platform_alerts').select('*').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(50))},
     readAlert: async id => unwrap(await supabase.from('platform_alerts').update({is_read:true}).eq('id',id).select().single()),
     privacyRequests: async () => unwrap(await supabase.from('privacy_requests').select('*').order('requested_at',{ascending:false}).limit(250)),

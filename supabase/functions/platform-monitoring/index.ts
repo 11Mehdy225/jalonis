@@ -25,6 +25,7 @@ Deno.serve(async request=>{
         const {data,error}=await admin.from('backup_verifications').insert({scope:body.scope,status,restore_tested:status==='passed',environment:environment.slice(0,120),backup_reference:backupReference.slice(0,300)||null,evidence_checksum:String(body.evidence_checksum||'').trim().slice(0,200)||null,restored_records:restoredRecords,duration_ms:durationMs,details:details.slice(0,1000),checked_by:user.id,next_due_at:new Date(Date.now()+7*86400000).toISOString()}).select().single()
         if(error)throw error
         const {data:health}=await admin.rpc('evaluate_backup_health')
+        await admin.rpc('record_platform_admin_audit',{p_actor_id:user.id,p_action:'backup.verification.recorded',p_entity_type:'backup_verification',p_entity_id:data.id,p_justification:details.slice(0,1000),p_metadata:{scope:body.scope,status,environment:environment.slice(0,120),backup_reference:backupReference.slice(0,300)||null,restored_records:restoredRecords,duration_ms:durationMs}})
         return json({ok:true,backup_check:data,health})
       }
       const id=String(body.incident_id||''),status=String(body.status||''),allowed=new Set(['open','investigating','resolved','ignored'])
@@ -39,6 +40,7 @@ Deno.serve(async request=>{
       const {data,error}=await admin.from('platform_incidents').update(update).eq('id',id).select().single()
       if(error)throw error
       if(status==='resolved')await admin.rpc('queue_platform_incident_alert',{p_incident_id:data.id,p_alert_kind:'resolved',p_occurrence:Number(data.occurrence_count||1)})
+      await admin.rpc('record_platform_admin_audit',{p_actor_id:user.id,p_action:`incident.${status}`,p_entity_type:'platform_incident',p_entity_id:data.id,p_justification:status==='resolved'?String(body.verification_notes||'').slice(0,1000):null,p_metadata:{severity:data.severity,fix_reference:data.fix_reference||null}})
       return json({ok:true,incident:data})
     }
     const since24=new Date(Date.now()-86400000).toISOString(),since7=new Date(Date.now()-7*86400000).toISOString()

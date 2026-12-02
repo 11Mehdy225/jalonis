@@ -21,6 +21,7 @@ Deno.serve(async request=>{
       if(!allowed.has(body.status))return json({error:'Statut invalide.'},400)
       const {data,error}=await admin.from('privacy_requests').update({status:body.status,admin_notes:String(body.admin_notes||'').slice(0,2000)||null,processed_by:user.id,completed_at:body.status==='completed'?new Date().toISOString():null}).eq('id',requestId).select().single()
       if(error)throw error
+      await admin.rpc('record_platform_admin_audit',{p_actor_id:user.id,p_action:`privacy_request.${body.status}`,p_entity_type:'privacy_request',p_entity_id:data.id,p_justification:String(body.admin_notes||'').slice(0,1000)||null,p_metadata:{request_type:data.request_type}})
       return json({ok:true,request:data})
     }
     if(action!=='anonymize'||privacyRequest.request_type!=='deletion')return json({error:'Action invalide.'},400)
@@ -36,6 +37,7 @@ Deno.serve(async request=>{
     if(profileError)throw profileError
     const {data,error}=await admin.from('privacy_requests').update({user_id:null,status:'completed',completed_at:new Date().toISOString(),processed_by:user.id,admin_notes:String(body.admin_notes||'Compte fermé et données d’identité anonymisées.').slice(0,2000)}).eq('id',requestId).select().single()
     if(error)throw error
+    await admin.rpc('record_platform_admin_audit',{p_actor_id:user.id,p_action:'privacy_request.anonymized',p_entity_type:'privacy_request',p_entity_id:data.id,p_justification:String(body.admin_notes||'Compte fermé et données d’identité anonymisées.').slice(0,1000),p_metadata:{request_type:'deletion'}})
     return json({ok:true,request:data})
   }catch(error){return json({error:error instanceof Error?error.message:'Opération impossible.'},500)}
 })
