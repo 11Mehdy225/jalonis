@@ -4,9 +4,10 @@ import { Activity, AlertTriangle, CheckCircle2, CircleUserRound, CreditCard, Dat
 const date=value=>value?new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'}).format(new Date(value)):'—'
 
 export default function MonitoringCenter({onLoad,onManageIncident}){
-  const [data,setData]=useState(null),[tab,setTab]=useState('overview'),[busy,setBusy]=useState(false),[error,setError]=useState('')
+  const [data,setData]=useState(null),[tab,setTab]=useState(()=>location.hash==='#admin-incidents'?'incidents':'overview'),[busy,setBusy]=useState(false),[error,setError]=useState('')
   const load=async()=>{setBusy(true);setError('');try{setData(await onLoad())}catch(reason){setError(reason.message||'Supervision indisponible.')}finally{setBusy(false)}}
   useEffect(()=>{load()},[])
+  useEffect(()=>{const openIncidents=()=>{if(location.hash==='#admin-incidents')setTab('incidents')};window.addEventListener('hashchange',openIncidents);return()=>window.removeEventListener('hashchange',openIncidents)},[])
   const manage=async(incident,status,details={})=>{setBusy(true);try{await onManageIncident({incident_id:incident.id,status,...details});await load()}catch(reason){setError(reason.message||'Incident non modifié.');setBusy(false);throw reason}}
   const recordBackup=async payload=>{setBusy(true);setError('');try{await onManageIncident({action:'record_backup_check',...payload});await load()}catch(reason){setError(reason.message||'Contrôle non enregistré.');setBusy(false)}}
   return <section className="card monitoring-center"><header><div><Gauge size={20}/><span><h3>Centre de supervision</h3><p>Activité, santé technique, sécurité et incidents de Kavelyo.</p></span></div><button className="btn ghost" onClick={load} disabled={busy}><RefreshCw size={14} className={busy?'spin':''}/>Actualiser</button></header>

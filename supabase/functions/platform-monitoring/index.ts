@@ -34,6 +34,7 @@ Deno.serve(async request=>{
       }
       const {data,error}=await admin.from('platform_incidents').update(update).eq('id',id).select().single()
       if(error)throw error
+      if(status==='resolved')await admin.rpc('queue_platform_incident_alert',{p_incident_id:data.id,p_alert_kind:'resolved',p_occurrence:Number(data.occurrence_count||1)})
       return json({ok:true,incident:data})
     }
     const since24=new Date(Date.now()-86400000).toISOString(),since7=new Date(Date.now()-7*86400000).toISOString()

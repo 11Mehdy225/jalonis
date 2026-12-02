@@ -97,9 +97,14 @@ async function workspaceState() {
     notify_whatsapp: 0,
     invitation: true,
   }))
-  let platformRequests=[]
-  if(platformAdmin)platformRequests=await optional(supabase.from('manual_payment_requests').select('*,manual_payment_methods(name,channel),plan_catalog(name),workspaces(name)').eq('status','pending').order('created_at').limit(100))
-  return { workspace, subscription, plans, billing_transactions: billingTransactions, billing_available: true, automatic_billing_available: Boolean(onlineProvider), billing_provider: onlineProvider, provider_plan_prices: providerPrices.filter(price=>price.provider===onlineProvider?.provider), manual_payment_methods: paymentMethods, manual_plan_prices: manualPrices, manual_payment_requests: manualRequests, is_platform_admin: Boolean(platformAdmin), platform_payment_requests: platformRequests, usage: { projects: projectCount, project_creations: Math.max(projectCount,Number(projectCreationCount||0)) }, members, current_user: members.find(member => member.id === user.id) || null }
+  let platformRequests=[],platformAlerts=[]
+  if(platformAdmin){
+    [platformRequests,platformAlerts]=await Promise.all([
+      optional(supabase.from('manual_payment_requests').select('*,manual_payment_methods(name,channel),plan_catalog(name),workspaces(name)').eq('status','pending').order('created_at').limit(100)),
+      optional(supabase.from('platform_alerts').select('*').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(50)),
+    ])
+  }
+  return { workspace, subscription, plans, billing_transactions: billingTransactions, billing_available: true, automatic_billing_available: Boolean(onlineProvider), billing_provider: onlineProvider, provider_plan_prices: providerPrices.filter(price=>price.provider===onlineProvider?.provider), manual_payment_methods: paymentMethods, manual_plan_prices: manualPrices, manual_payment_requests: manualRequests, is_platform_admin: Boolean(platformAdmin), platform_payment_requests: platformRequests, platform_alerts: platformAlerts, usage: { projects: projectCount, project_creations: Math.max(projectCount,Number(projectCreationCount||0)) }, members, current_user: members.find(member => member.id === user.id) || null }
 }
 
 async function listProjects() {
@@ -155,6 +160,8 @@ export const cloudApi = {
     readiness: async () => {const {data,error}=await supabase.functions.invoke('platform-readiness');if(error)throw error;return data},
     monitoring: async () => {const {data,error}=await supabase.functions.invoke('platform-monitoring',{method:'GET'});if(error)throw error;return data},
     manageIncident: async payload => {const {data,error}=await supabase.functions.invoke('platform-monitoring',{body:payload});if(error)throw error;return data},
+    alerts: async () => {const user=await currentUser();return unwrap(await supabase.from('platform_alerts').select('*').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(50))},
+    readAlert: async id => unwrap(await supabase.from('platform_alerts').update({is_read:true}).eq('id',id).select().single()),
     privacyRequests: async () => unwrap(await supabase.from('privacy_requests').select('*').order('requested_at',{ascending:false}).limit(250)),
     managePrivacyRequest: async payload => {const {data,error}=await supabase.functions.invoke('privacy-operations',{body:payload});if(error){let message=error.message;try{message=(await error.context?.json())?.error||message}catch{}throw new Error(message)}return data},
     manageSubscription: async data => unwrap(await supabase.rpc('platform_admin_manage_subscription',data)),
@@ -218,6 +225,12 @@ export const cloudApi = {
       const channel=supabase.channel(`project-${projectId}-${crypto.randomUUID()}`)
       realtimeProjectTables.forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:`project_id=eq.${projectId}`},payload=>onChange?.({table,payload})))
       channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'projects',filter:`id=eq.${projectId}`},payload=>onChange?.({table:'projects',payload}))
+      channel.subscribe()
+      return () => { supabase.removeChannel(channel) }
+    },
+    subscribePlatformAlerts: (userId,onChange) => {
+      const channel=supabase.channel(`platform-alerts-${userId}-${crypto.randomUUID()}`)
+      channel.on('postgres_changes',{event:'*',schema:'public',table:'platform_alerts',filter:`recipient_id=eq.${userId}`},payload=>onChange?.(payload))
       channel.subscribe()
       return () => { supabase.removeChannel(channel) }
     },

@@ -33,10 +33,21 @@ Deno.serve(async request=>{
     const metadata={browser:clean(body.metadata?.browser,160),os:clean(body.metadata?.os,80),version:clean(body.metadata?.version,30),build:clean(body.metadata?.build,80),last_action:clean(body.metadata?.last_action,160),last_route:clean(body.metadata?.last_route,160),stack:cleanStack(body.metadata?.stack),duration_ms:Number(body.metadata?.duration_ms)||null}
     await admin.from('platform_telemetry').insert({event_type:eventType,severity,user_id:user.id,workspace_id:membership?.workspace_id||null,source,route,message:message||null,fingerprint,metadata})
     if(['client_error','api_error','security'].includes(eventType)&&['warning','error','critical'].includes(severity)){
-      const {data:incident}=await admin.from('platform_incidents').select('id,occurrence_count,status,metadata').eq('fingerprint',fingerprint).maybeSingle()
+      const {data:incident}=await admin.from('platform_incidents').select('id,occurrence_count,status,severity,metadata').eq('fingerprint',fingerprint).maybeSingle()
       const diagnostic={route,...metadata,last_occurrence_at:new Date().toISOString()}
-      if(incident)await admin.from('platform_incidents').update({occurrence_count:Number(incident.occurrence_count||0)+1,last_seen_at:new Date().toISOString(),severity,status:incident.status==='resolved'?'open':incident.status,...(incident.status==='resolved'?{resolved_at:null,resolved_by:null}:{}),metadata:{...(incident.metadata&&typeof incident.metadata==='object'?incident.metadata:{}),...diagnostic}}).eq('id',incident.id)
-      else await admin.from('platform_incidents').insert({fingerprint,title:message||`${eventType} détecté`,source,severity,metadata:diagnostic})
+      let savedIncident:any=null,alertKind=''
+      if(incident){
+        const occurrenceCount=Number(incident.occurrence_count||0)+1
+        const {data}=await admin.from('platform_incidents').update({occurrence_count:occurrenceCount,last_seen_at:new Date().toISOString(),severity,status:incident.status==='resolved'?'open':incident.status,...(incident.status==='resolved'?{resolved_at:null,resolved_by:null}:{}),metadata:{...(incident.metadata&&typeof incident.metadata==='object'?incident.metadata:{}),...diagnostic}}).eq('id',incident.id).select('id,occurrence_count,severity').single()
+        savedIncident=data
+        if(incident.status==='resolved')alertKind='reopened'
+        else if(severity==='critical'&&incident.severity!=='critical')alertKind='escalated'
+        else if([5,10,25,50,100].includes(occurrenceCount))alertKind='repeated'
+      }else{
+        const {data}=await admin.from('platform_incidents').insert({fingerprint,title:message||`${eventType} détecté`,source,severity,metadata:diagnostic}).select('id,occurrence_count,severity').single()
+        savedIncident=data;alertKind='opened'
+      }
+      if(savedIncident&&alertKind&&['error','critical'].includes(severity))await admin.rpc('queue_platform_incident_alert',{p_incident_id:savedIncident.id,p_alert_kind:alertKind,p_occurrence:Number(savedIncident.occurrence_count||1)})
     }
     return json({ok:true})
   }catch{return json({error:'Collecte indisponible.'},500)}
