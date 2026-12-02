@@ -4,7 +4,13 @@ const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'au
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}})
 const allowedTypes=new Set(['page_view','session','client_error','api_error','security','performance'])
 const allowedSeverities=new Set(['info','warning','error','critical'])
-const clean=(value:unknown,max=500)=>String(value??'').replace(/(bearer\s+|apikey[=: ]+|token[=: ]+|password[=: ]+)[^\s,;]+/gi,'$1[masqué]').slice(0,max)
+const clean=(value:unknown,max=500)=>String(value??'')
+  .replace(/(bearer\s+|apikey[=: ]+|token[=: ]+|password[=: ]+|authorization[=: ]+)[^\s,;]+/gi,'$1[masqué]')
+  .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,'[e-mail masqué]')
+  .slice(0,max)
+const cleanStack=(value:unknown)=>clean(value,4000)
+  .replace(/(https?:\/\/[^\s?#)]+)[^\s)]*/gi,'$1')
+  .replace(/\b[0-9a-f]{8}-[0-9a-f-]{27,}\b/gi,'[identifiant masqué]')
 const digest=async(value:string)=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value)))].map(byte=>byte.toString(16).padStart(2,'0')).join('')
 
 Deno.serve(async request=>{
@@ -24,12 +30,13 @@ Deno.serve(async request=>{
     const {data:membership}=await admin.from('workspace_members').select('workspace_id').eq('user_id',user.id).eq('status','Actif').limit(1).maybeSingle()
     const route=clean(body.route,160),source=clean(body.source||'web',60),message=clean(body.message,800)
     const fingerprint=clean(body.fingerprint,100)||await digest(`${eventType}|${source}|${message.slice(0,250)}`)
-    const metadata={browser:clean(body.metadata?.browser,120),os:clean(body.metadata?.os,80),version:clean(body.metadata?.version,30),duration_ms:Number(body.metadata?.duration_ms)||null}
+    const metadata={browser:clean(body.metadata?.browser,160),os:clean(body.metadata?.os,80),version:clean(body.metadata?.version,30),build:clean(body.metadata?.build,80),last_action:clean(body.metadata?.last_action,160),last_route:clean(body.metadata?.last_route,160),stack:cleanStack(body.metadata?.stack),duration_ms:Number(body.metadata?.duration_ms)||null}
     await admin.from('platform_telemetry').insert({event_type:eventType,severity,user_id:user.id,workspace_id:membership?.workspace_id||null,source,route,message:message||null,fingerprint,metadata})
     if(['client_error','api_error','security'].includes(eventType)&&['warning','error','critical'].includes(severity)){
-      const {data:incident}=await admin.from('platform_incidents').select('id,occurrence_count,status').eq('fingerprint',fingerprint).maybeSingle()
-      if(incident)await admin.from('platform_incidents').update({occurrence_count:Number(incident.occurrence_count||0)+1,last_seen_at:new Date().toISOString(),severity,status:incident.status==='resolved'?'open':incident.status,...(incident.status==='resolved'?{resolved_at:null,resolved_by:null}:{}),metadata:{route}}).eq('id',incident.id)
-      else await admin.from('platform_incidents').insert({fingerprint,title:message||`${eventType} détecté`,source,severity,metadata:{route}})
+      const {data:incident}=await admin.from('platform_incidents').select('id,occurrence_count,status,metadata').eq('fingerprint',fingerprint).maybeSingle()
+      const diagnostic={route,...metadata,last_occurrence_at:new Date().toISOString()}
+      if(incident)await admin.from('platform_incidents').update({occurrence_count:Number(incident.occurrence_count||0)+1,last_seen_at:new Date().toISOString(),severity,status:incident.status==='resolved'?'open':incident.status,...(incident.status==='resolved'?{resolved_at:null,resolved_by:null}:{}),metadata:{...(incident.metadata&&typeof incident.metadata==='object'?incident.metadata:{}),...diagnostic}}).eq('id',incident.id)
+      else await admin.from('platform_incidents').insert({fingerprint,title:message||`${eventType} détecté`,source,severity,metadata:diagnostic})
     }
     return json({ok:true})
   }catch{return json({error:'Collecte indisponible.'},500)}
