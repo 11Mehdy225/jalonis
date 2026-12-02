@@ -11,6 +11,10 @@
   line-height: 1.45;
 }
 
+/* Long registers remain responsive without painting every off-screen row. */
+.app-shell :is(.responsive-table tbody tr,.backlog-row,.story-card,.activity-item,.timeline-list>div){content-visibility:auto;contain-intrinsic-size:auto 58px}
+.app-shell .table-load-more{display:flex;align-items:center;justify-content:center;gap:12px;padding:14px;border-top:1px solid var(--border);color:var(--muted);font-size:12px}
+
 .app-shell.dark {
   --line: #3a4352;
   --muted: #aeb7c8;

@@ -38,3 +38,29 @@ export function useLanguage() {
 }
 
 export const copy = (language, french, english) => language === 'en' ? english : french
+
+export const localeFor = language => language === 'en' ? 'en-GB' : 'fr-FR'
+
+const ENGLISH_VALUES = {
+  'À faire': 'To do',
+  'En cours': 'In progress',
+  'En revue': 'In review',
+  'Terminé': 'Done',
+  'Terminée': 'Done',
+  'Planifié': 'Planned',
+  'Actif': 'Active',
+  'Archivé': 'Archived',
+  'Bloqué': 'Blocked',
+  'En attente': 'Pending',
+  'Non assigné': 'Unassigned',
+  'Basse': 'Low',
+  'Moyenne': 'Medium',
+  'Haute': 'High',
+  'Critique': 'Critical',
+  'Hybride': 'Hybrid',
+  'Prédictif': 'Predictive',
+  'Tâche': 'Task',
+  'Sous-tâche': 'Subtask',
+}
+
+export const displayValue = (language, value) => language === 'en' ? (ENGLISH_VALUES[value] || value) : value
