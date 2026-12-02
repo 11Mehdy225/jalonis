@@ -25,7 +25,14 @@ Deno.serve(async request=>{
       }
       const id=String(body.incident_id||''),status=String(body.status||''),allowed=new Set(['open','investigating','resolved','ignored'])
       if(!id||!allowed.has(status))return json({error:'Mise à jour invalide.'},400)
-      const {data,error}=await admin.from('platform_incidents').update({status,resolution:String(body.resolution||'').slice(0,1000)||null,assigned_to:body.assigned_to||null}).eq('id',id).select().single()
+      const update:any={status}
+      if(status==='investigating')update.assigned_to=user.id
+      if(status==='resolved'){
+        const rootCause=String(body.root_cause||'').trim(),correctiveAction=String(body.corrective_action||'').trim(),fixReference=String(body.fix_reference||'').trim(),verificationNotes=String(body.verification_notes||'').trim()
+        if(!rootCause||!correctiveAction||!fixReference||!verificationNotes)return json({error:'La cause, la correction, la référence et la vérification sont obligatoires.'},400)
+        Object.assign(update,{root_cause:rootCause.slice(0,2000),corrective_action:correctiveAction.slice(0,3000),fix_reference:fixReference.slice(0,500),verification_notes:verificationNotes.slice(0,2000),resolution:correctiveAction.slice(0,1000),assigned_to:user.id,resolved_by:user.id,resolved_at:new Date().toISOString()})
+      }
+      const {data,error}=await admin.from('platform_incidents').update(update).eq('id',id).select().single()
       if(error)throw error
       return json({ok:true,incident:data})
     }

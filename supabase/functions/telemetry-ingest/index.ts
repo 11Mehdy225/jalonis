@@ -28,7 +28,7 @@ Deno.serve(async request=>{
     await admin.from('platform_telemetry').insert({event_type:eventType,severity,user_id:user.id,workspace_id:membership?.workspace_id||null,source,route,message:message||null,fingerprint,metadata})
     if(['client_error','api_error','security'].includes(eventType)&&['warning','error','critical'].includes(severity)){
       const {data:incident}=await admin.from('platform_incidents').select('id,occurrence_count,status').eq('fingerprint',fingerprint).maybeSingle()
-      if(incident)await admin.from('platform_incidents').update({occurrence_count:Number(incident.occurrence_count||0)+1,last_seen_at:new Date().toISOString(),severity,status:incident.status==='resolved'?'open':incident.status,metadata:{route}}).eq('id',incident.id)
+      if(incident)await admin.from('platform_incidents').update({occurrence_count:Number(incident.occurrence_count||0)+1,last_seen_at:new Date().toISOString(),severity,status:incident.status==='resolved'?'open':incident.status,...(incident.status==='resolved'?{resolved_at:null,resolved_by:null}:{}),metadata:{route}}).eq('id',incident.id)
       else await admin.from('platform_incidents').insert({fingerprint,title:message||`${eventType} détecté`,source,severity,metadata:{route}})
     }
     return json({ok:true})
