@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { consumeRateLimit } from '../_shared/security.ts'
 
 const corsHeaders={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})
@@ -14,6 +15,7 @@ Deno.serve(async request=>{
     const token=(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
     const {data:{user},error:userError}=await admin.auth.getUser(token)
     if(userError||!user)return json({error:'Session invalide ou expirée.'},401)
+    if(!await consumeRateLimit(admin,'workspace_create',user.id,3,3600))return json({error:'Trop de créations récentes. Réessayez dans une heure.'},429)
     const body=await request.json(),name=String(body.name||'').trim(),accountType=body.account_type==='Personnel'?'Personnel':'Organisation'
     if(name.length<2||name.length>80)return json({error:'Le nom doit contenir entre 2 et 80 caractères.'},400)
     const {data:owned,error:ownedError}=await admin.from('workspaces').select('id,account_type').eq('created_by',user.id)

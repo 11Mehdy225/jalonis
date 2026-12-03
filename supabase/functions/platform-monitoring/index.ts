@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { consumeRateLimit, jwtAssuranceLevel } from '../_shared/security.ts'
 
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}})
@@ -12,6 +13,8 @@ Deno.serve(async request=>{
     const admin=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}}),token=(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
     const {data:{user}}=await admin.auth.getUser(token)
     if(!user)return json({error:'Session invalide.'},401)
+    if(jwtAssuranceLevel(token)!=='aal2')return json({error:'Double authentification administrateur requise.'},403)
+    if(request.method==='POST'&&!await consumeRateLimit(admin,'admin_monitoring',user.id,60,60))return json({error:'Trop d’actions administratives. Patientez une minute.'},429)
     const {data:platformAdmin}=await admin.from('platform_admins').select('user_id').eq('user_id',user.id).eq('active',true).maybeSingle()
     if(!platformAdmin)return json({error:'Accès réservé à l’administration Kavelyo.'},403)
     if(request.method==='POST'){

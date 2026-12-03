@@ -62,5 +62,24 @@ export const cloudAuth = {
     if(data?.workspace_id&&userData.user?.id)localStorage.setItem(`kavelyo-workspace:${userData.user.id}`,data.workspace_id)
     return data
   },
+  mfaStatus: async () => {
+    const [{data:assurance,error:assuranceError},{data:factors,error:factorsError}]=await Promise.all([
+      supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+      supabase.auth.mfa.listFactors(),
+    ])
+    if(assuranceError)throw assuranceError
+    if(factorsError)throw factorsError
+    return {...assurance,factors:[...(factors?.totp||[]),...(factors?.phone||[])]}
+  },
+  mfaEnroll: async () => {
+    const {data,error}=await supabase.auth.mfa.enroll({factorType:'totp',friendlyName:'Kavelyo Authenticator'})
+    if(error)throw error
+    return data
+  },
+  mfaVerify: async (factorId,code) => {
+    const {data,error}=await supabase.auth.mfa.challengeAndVerify({factorId,code:String(code||'').replace(/\s/g,'')})
+    if(error)throw error
+    return data
+  },
   onChange: callback => supabase.auth.onAuthStateChange((event, session) => callback(session,event)),
 }

@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { consumeRateLimit } from '../_shared/security.ts'
 
 const corsHeaders={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})
@@ -17,6 +18,7 @@ Deno.serve(async request=>{
     const token=(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
     const {data:{user},error:userError}=await admin.auth.getUser(token)
     if(userError||!user)return json({error:'Session invalide ou expirée.'},401)
+    if(!await consumeRateLimit(admin,'project_assistant',user.id,20,3600))return json({error:'Trop de demandes rapprochées. Réessayez plus tard.'},429)
     const body=await request.json(),projectId=String(body.project_id||''),question=String(body.question||'').trim()
     if(!projectId||question.length<5||question.length>600)return json({error:'La question doit contenir entre 5 et 600 caractères.'},400)
     const {data:project}=await admin.from('projects').select('id,workspace_id,name,code,status,methodology,start_date,end_date,budget,currency,description,objective,success_criteria').eq('id',projectId).maybeSingle()

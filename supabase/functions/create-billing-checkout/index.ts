@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { consumeRateLimit } from '../_shared/security.ts'
 
 const corsHeaders={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})
@@ -13,6 +14,7 @@ Deno.serve(async request=>{
     const token=(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
     const {data:{user},error:userError}=await admin.auth.getUser(token)
     if(userError||!user)return json({error:'Session invalide ou expirée.'},401)
+    if(!await consumeRateLimit(admin,'flutterwave_checkout',user.id,5,60))return json({error:'Trop de tentatives de paiement. Patientez une minute.'},429)
     const body=await request.json(),workspaceId=String(body.workspace_id||''),planCode=String(body.plan_code||''),cycle=body.billing_cycle==='annual'?'annual':'monthly'
     const requestedSeats=Math.max(1,Math.floor(Number(body.seats)||1))
     const [{data:membership},{data:workspace},{data:plan}]=await Promise.all([

@@ -2,20 +2,26 @@ project_id = "kavelyo"
 
 [api]
 enabled = true
-schemas = ["public", "storage", "graphql_public"]
+schemas = ["public", "graphql_public"]
 extra_search_path = ["public", "extensions"]
 
 [auth]
 enabled = true
 site_url = "https://kavelyo.ronnagroup.net"
-additional_redirect_urls = ["https://kavelyo.ronnagroup.net", "https://kavelyo.ronnagroup.net/**", "https://jalonis.ronnagroup.net", "https://jalonis.ronnagroup.net/**", "https://jalonis.onrender.com", "https://jalonis.onrender.com/**", "http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:4173", "http://127.0.0.1:4174"]
+additional_redirect_urls = ["https://kavelyo.ronnagroup.net", "https://kavelyo.ronnagroup.net/**", "https://jalonis.ronnagroup.net", "https://jalonis.ronnagroup.net/**", "https://jalonis.onrender.com", "https://jalonis.onrender.com/**", "https://jalonis.onrender.com/?reset=1", "http://localhost:5173", "http://localhost:5173/**", "http://127.0.0.1:5173", "http://127.0.0.1:5173/**", "http://127.0.0.1:4173", "http://127.0.0.1:4173/**", "http://127.0.0.1:4174", "http://127.0.0.1:4174/**"]
+minimum_password_length = 12
+password_requirements = "lower_upper_letters_digits"
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
 
 [auth.email.template.confirmation]
 subject = "Confirmez votre compte Kavelyo"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.invite]
-subject = "Vous êtes invité(e) sur Kavelyo"
+subject = "Vous êtes invité à rejoindre Kavelyo"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.recovery]
@@ -27,7 +33,7 @@ subject = "Votre lien de connexion Kavelyo"
 content_path = "./supabase/templates/magic-link.html"
 
 [auth.email.template.email_change]
-subject = "Confirmez votre nouvelle adresse Kavelyo"
+subject = "Confirmez votre nouvelle adresse e-mail Kavelyo"
 content_path = "./supabase/templates/email-change.html"
 
 [storage]

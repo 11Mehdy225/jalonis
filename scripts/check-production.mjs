@@ -12,6 +12,9 @@ const headers={apikey:publicKey}
 
 const site=await fetch(`${siteUrl}/`)
 assert(site.ok,`Le site public répond ${site.status}.`)
+for(const header of ['content-security-policy','x-frame-options','strict-transport-security','referrer-policy','permissions-policy','cross-origin-opener-policy']){
+  assert(site.headers.get(header),`L’en-tête de sécurité ${header} manque en production.`)
+}
 const html=await site.text()
 const asset=html.match(/src="\.\/assets\/([^"]+\.js)"/)?.[1]
 assert(asset,'Le fichier JavaScript de production est introuvable.')
@@ -31,4 +34,12 @@ const protectedFunction=await fetch(`${supabaseUrl}/functions/v1/create-workspac
 })
 assert([401,403].includes(protectedFunction.status),'Une fonction protégée accepte une requête sans session.')
 
-console.log(`Production validée : Render, Auth, ${plans.length} offres et fonctions protégées.`)
+const securityContact=await fetch(`${siteUrl}/.well-known/security.txt`)
+assert(securityContact.ok,'Le contact public de sécurité est introuvable.')
+assert((await securityContact.text()).includes('contact@ronnagroup.net'),'Le contact de sécurité public est invalide.')
+
+const missing=await fetch(`${siteUrl}/page-introuvable-${crypto.randomUUID()}`)
+assert(missing.status===404,`Une adresse inconnue répond ${missing.status} au lieu de 404.`)
+assert((await missing.text()).includes('ERREUR 404'),'La page 404 de production n’est pas personnalisée.')
+
+console.log(`Production validée : en-têtes, pages d’erreur, contact sécurité, Auth, ${plans.length} offres et fonctions protégées.`)

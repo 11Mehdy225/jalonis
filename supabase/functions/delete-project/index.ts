@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { consumeRateLimit } from '../_shared/security.ts'
 
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}})
@@ -27,6 +28,7 @@ Deno.serve(async request=>{
     const service=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}})
     const {data:{user}}=await service.auth.getUser(token)
     if(!user)return json({error:'Session invalide.'},401)
+    if(!await consumeRateLimit(service,'project_delete',user.id,10,3600))return json({error:'Trop de demandes de suppression récentes. Réessayez plus tard.'},429)
     const body=await request.json(),projectId=String(body.project_id||''),action=String(body.action||'summary')
     if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(projectId))return json({error:'Projet invalide.'},400)
     const {data:project,error:projectError}=await service.from('projects').select('id,workspace_id,name,code,logo_path').eq('id',projectId).maybeSingle()

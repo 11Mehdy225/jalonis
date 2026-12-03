@@ -11,6 +11,34 @@ const unwrap = ({ data, error }) => {
 
 const optional = (request, fallback=[]) => request.then(({data,error}) => error ? fallback : (data ?? fallback))
 const projectPayload=data=>{const next={...data};for(const key of ['start_date','end_date'])if(key in next)next[key]=next[key]||null;if('budget' in next)next.budget=next.budget===''||next.budget==null?0:Number(next.budget);return next}
+const MiB=1024*1024
+const imageRules={maxBytes:8*MiB,extensions:['png','jpg','jpeg','webp','gif'],mimeTypes:['image/png','image/jpeg','image/webp','image/gif']}
+const documentRules={maxBytes:25*MiB,extensions:['pdf','doc','docx','xls','xlsx','ppt','pptx','csv','png','jpg','jpeg','webp'],mimeTypes:['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/csv','text/plain','image/png','image/jpeg','image/webp']}
+const fileExtension=file=>String(file.name||'').split('.').pop()?.toLowerCase()||''
+const startsWithBytes=(bytes,signature)=>signature.every((value,index)=>bytes[index]===value)
+const ascii=(bytes,start,length)=>String.fromCharCode(...bytes.slice(start,start+length))
+
+async function validateFile(file,rules,label='fichier'){
+  if(!(file instanceof File)||!file.size)throw new Error(`Le ${label} est vide ou invalide.`)
+  if(file.size>rules.maxBytes)throw new Error(`Le ${label} dépasse la taille maximale de ${Math.round(rules.maxBytes/MiB)} Mo.`)
+  const extension=fileExtension(file)
+  const mime=String(file.type||'').toLowerCase()
+  if(!rules.extensions.includes(extension))throw new Error(`Le format .${extension||'?'} n’est pas autorisé.`)
+  if(mime&&!rules.mimeTypes.includes(mime))throw new Error(`Le type de ${label} n’est pas autorisé.`)
+  const bytes=new Uint8Array(await file.slice(0,16).arrayBuffer())
+  const signatures={
+    png:startsWithBytes(bytes,[0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]),
+    jpg:startsWithBytes(bytes,[0xff,0xd8,0xff]),jpeg:startsWithBytes(bytes,[0xff,0xd8,0xff]),
+    gif:ascii(bytes,0,4)==='GIF8',
+    webp:ascii(bytes,0,4)==='RIFF'&&ascii(bytes,8,4)==='WEBP',
+    pdf:ascii(bytes,0,4)==='%PDF',
+    doc:startsWithBytes(bytes,[0xd0,0xcf,0x11,0xe0]),xls:startsWithBytes(bytes,[0xd0,0xcf,0x11,0xe0]),ppt:startsWithBytes(bytes,[0xd0,0xcf,0x11,0xe0]),
+    docx:startsWithBytes(bytes,[0x50,0x4b,0x03,0x04]),xlsx:startsWithBytes(bytes,[0x50,0x4b,0x03,0x04]),pptx:startsWithBytes(bytes,[0x50,0x4b,0x03,0x04]),
+    csv:true,
+  }
+  if(!signatures[extension])throw new Error(`Le contenu du ${label} ne correspond pas à son extension.`)
+  return file
+}
 
 async function currentUser() {
   const { data, error } = await supabase.auth.getUser()
@@ -134,10 +162,11 @@ async function listProjects() {
   return hydrated
 }
 
-async function selectFile() {
+async function selectFile(accept='') {
   return new Promise(resolve => {
     const input = document.createElement('input')
     input.type = 'file'
+    input.accept = accept
     input.onchange = () => resolve(input.files?.[0] || null)
     input.click()
   })
@@ -301,6 +330,7 @@ export const cloudApi = {
     uploadLogo: async projectId => {
       const [file] = await selectImages(false)
       if (!file) return null
+      await validateFile(file,imageRules,'logo')
       const id = await workspaceId()
       const extension = file.name.split('.').pop()?.toLowerCase() || 'png'
       const path = `${id}/${projectId}/branding/logo-${crypto.randomUUID()}.${extension}`
@@ -330,6 +360,7 @@ export const cloudApi = {
     attach: async metadata => {
       const files = await selectImages(true)
       if (!files.length) return []
+      await Promise.all(files.map(file=>validateFile(file,imageRules,'image')))
       const id = await workspaceId()
       return Promise.all(files.map(async file => {
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
@@ -341,8 +372,9 @@ export const cloudApi = {
   },
   supplierDocuments: {
     attach: async metadata => {
-      const file = await selectFile()
+      const file = await selectFile('.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.png,.jpg,.jpeg,.webp')
       if (!file) return null
+      await validateFile(file,documentRules,'document')
       const id = await workspaceId()
       const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
       const path = `${id}/${metadata.project_id}/${crypto.randomUUID()}-${safeName}`

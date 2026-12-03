@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { consumeRateLimit } from '../_shared/security.ts'
 
 const corsHeaders={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type'}
 const json=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{...corsHeaders,'Content-Type':'application/json'}})
@@ -12,6 +13,7 @@ Deno.serve(async request=>{
     const token=(request.headers.get('Authorization')||'').replace(/^Bearer\s+/i,'')
     const {data:{user},error:userError}=await admin.auth.getUser(token)
     if(userError||!user)return json({error:'Session invalide ou expirée.'},401)
+    if(!await consumeRateLimit(admin,'manual_payment_submit',user.id,10,3600))return json({error:'Trop de demandes récentes. Réessayez plus tard.'},429)
     const body=await request.json(),workspaceId=String(body.workspace_id||''),planCode=String(body.plan_code||''),methodId=String(body.payment_method_id||'')
     const billingCycle=body.billing_cycle==='annual'?'annual':'monthly',seatsRequested=Math.max(1,Math.floor(Number(body.seats)||1))
     const payerName=String(body.payer_name||'').trim().slice(0,120),paymentReference=String(body.payment_reference||'').trim().slice(0,120)

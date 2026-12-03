@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { consumeRateLimit } from '../_shared/security.ts'
 
 const corsHeaders={
   'Access-Control-Allow-Origin':'*',
@@ -18,6 +19,7 @@ Deno.serve(async request=>{
     const token=authorization.replace(/^Bearer\s+/i,'')
     const {data:{user},error:userError}=await admin.auth.getUser(token)
     if(userError||!user)return json({error:'Session invalide ou expirée.'},401)
+    if(!await consumeRateLimit(admin,'member_invite',user.id,20,3600))return json({error:'Trop d’invitations récentes. Réessayez plus tard.'},429)
 
     const body=await request.json()
     const workspaceId=String(body.workspace_id||'')

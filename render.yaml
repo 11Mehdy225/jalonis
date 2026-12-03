@@ -16,14 +16,22 @@ services:
         value: contact@ronnagroup.net
       - key: VITE_SITE_URL
         value: https://kavelyo.ronnagroup.net
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
     headers:
       - path: /assets/*
         name: Cache-Control
         value: public, max-age=31536000, immutable
+      - path: /.well-known/security.txt
+        name: Cache-Control
+        value: public, max-age=3600
+      - path: /404.html
+        name: Cache-Control
+        value: no-store
+      - path: /403.html
+        name: Cache-Control
+        value: no-store
+      - path: /500.html
+        name: Cache-Control
+        value: no-store
       - path: /*
         name: X-Content-Type-Options
         value: nosniff
