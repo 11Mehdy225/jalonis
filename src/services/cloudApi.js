@@ -343,6 +343,25 @@ export const cloudApi = {
     create: async data => {const id=await workspaceId(),user=await currentUser();return unwrap(await supabase.from('project_templates').insert({workspace_id:id,name:data.name,description:data.description||null,methodology:data.methodology||'Hybride',snapshot:data.snapshot||{},created_by:user.id}).select().single())},
     remove: async templateId => unwrap(await supabase.from('project_templates').delete().eq('id',templateId).select('id').single()),
   },
+  search: {
+    global: async query => unwrap(await supabase.rpc('workspace_search',{p_query:String(query||'').trim(),p_limit:50})),
+  },
+  automations: {
+    list: async projectId => unwrap(await supabase.from('automation_rules').select('*').eq('project_id',projectId).order('created_at',{ascending:false})),
+    create: async data => unwrap(await supabase.from('automation_rules').insert(data).select().single()),
+    update: async (id,data) => unwrap(await supabase.from('automation_rules').update(data).eq('id',id).select().single()),
+    remove: async id => {unwrap(await supabase.from('automation_rules').delete().eq('id',id));return {ok:true}},
+  },
+  dashboard: {
+    getLayout: async projectId => unwrap(await supabase.from('dashboard_layouts').select('*').eq('project_id',projectId).maybeSingle()),
+    saveLayout: async data => {const user=await currentUser();return unwrap(await supabase.from('dashboard_layouts').upsert({...data,user_id:user.id},{onConflict:'project_id,user_id'}).select().single())},
+  },
+  reportSchedules: {
+    list: async projectId => unwrap(await supabase.from('report_schedules').select('*').eq('project_id',projectId).order('created_at',{ascending:false})),
+    create: async data => unwrap(await supabase.from('report_schedules').insert(data).select().single()),
+    update: async (id,data) => unwrap(await supabase.from('report_schedules').update(data).eq('id',id).select().single()),
+    remove: async id => {unwrap(await supabase.from('report_schedules').delete().eq('id',id));return {ok:true}},
+  },
   entities: {
     list: async (type, projectId) => {
       const rows = unwrap(await supabase.from(type).select('*').eq('project_id', projectId).order('created_at', { ascending: false }))

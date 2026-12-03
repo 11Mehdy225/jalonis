@@ -1,9 +1,11 @@
-import { useMemo, useRef, useState } from 'react'
-import { ArchiveRestore, BarChart3, CalendarDays, Download, Presentation, FileSpreadsheet, KeyRound, LockKeyhole, Printer, ShieldCheck, Upload } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ArchiveRestore, BarChart3, CalendarClock, CalendarDays, Download, Presentation, FileSpreadsheet, KeyRound, LockKeyhole, Plus, Printer, ShieldCheck, Trash2, Upload } from 'lucide-react'
 import { decryptProjectArchive, encryptProjectArchive, isEncryptedProjectArchive } from '../../services/backupCrypto'
+import { api } from '../../services/api'
 import JiraImportPanel from './JiraImportPanel'
 import '../../styles/reports.css'
 import '../../styles/report-actions.css'
+import '../../styles/report-schedules.css'
 
 const exportSets=[
   ['tasks','Planning','planning'],['backlog_items','Backlog Scrum','backlog'],['risks','Risques','risques'],['cost_entries','Coûts','couts'],
@@ -17,11 +19,18 @@ const safe=value=>String(value??'').replaceAll('"','""').replaceAll('\n',' ')
 const slug=value=>String(value||'projet').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()
 const saveBlob=(name,content,type)=>{const url=URL.createObjectURL(new Blob([content],{type}));const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 
-export default function ReportCenter({project,entities,onImport,onJiraImport}){
+export default function ReportCenter({project,entities,canManage=true,onImport,onJiraImport}){
   const inputRef=useRef(null),[message,setMessage]=useState(''),[error,setError]=useState('')
   const [backupPassword,setBackupPassword]=useState(''),[restorePassword,setRestorePassword]=useState(''),[pendingBackup,setPendingBackup]=useState(null),[working,setWorking]=useState(false)
+  const [schedules,setSchedules]=useState([]),[showSchedule,setShowSchedule]=useState(false),[scheduleForm,setScheduleForm]=useState({name:'Rapport hebdomadaire',frequency:'weekly',hour:'08:00',format:'email'}),[scheduleBusy,setScheduleBusy]=useState(false)
   const currency=project.currency||'XOF'
   const money=value=>new Intl.NumberFormat('fr-FR',{style:'currency',currency,maximumFractionDigits:0}).format(number(value))
+  const loadSchedules=async()=>{try{setSchedules(await api.reportSchedules.list(project.id))}catch(reason){setError(reason.message||'Impossible de charger les rapports planifiés.')}}
+  useEffect(()=>{loadSchedules()},[project.id])
+  const nextRun=()=>{const [hours,minutes]=scheduleForm.hour.split(':').map(Number),next=new Date();next.setHours(hours,minutes,0,0);if(next<=new Date())next.setDate(next.getDate()+1);if(scheduleForm.frequency==='weekly'){while(next.getDay()!==1)next.setDate(next.getDate()+1)}if(scheduleForm.frequency==='monthly'){next.setDate(1);if(next<=new Date())next.setMonth(next.getMonth()+1)}return next.toISOString()}
+  const createSchedule=async event=>{event.preventDefault();try{setScheduleBusy(true);setError('');await api.reportSchedules.create({project_id:project.id,name:scheduleForm.name,frequency:scheduleForm.frequency,delivery_hour:Number(scheduleForm.hour.split(':')[0]),format:'email',sections:['progress','governance','finance','capacity','weekly'],next_run_at:nextRun(),enabled:true});setShowSchedule(false);setMessage('Rapport planifié. La synthèse chiffrée sera envoyée automatiquement.');await loadSchedules()}catch(reason){setError(reason.message||'Impossible de planifier ce rapport.')}finally{setScheduleBusy(false)}}
+  const toggleSchedule=async row=>{await api.reportSchedules.update(row.id,{enabled:!row.enabled});await loadSchedules()}
+  const removeSchedule=async row=>{if(!window.confirm(`Supprimer la planification « ${row.name} » ?`))return;await api.reportSchedules.remove(row.id);await loadSchedules()}
   const metrics=useMemo(()=>{
     const tasks=entities.tasks||[],costs=entities.cost_entries||[],risks=entities.risks||[],actions=entities.action_items||[]
     const today=new Date().toISOString().slice(0,10),weekAgo=new Date(Date.now()-7*86400000).toISOString(),nextWeek=new Date(Date.now()+7*86400000).toISOString().slice(0,10)
@@ -64,6 +73,7 @@ export default function ReportCenter({project,entities,onImport,onJiraImport}){
   const exportPowerPoint=async()=>{try{setWorking(true);setError('');setMessage('');const {exportWeeklyPowerPoint}=await import('../../services/weeklyPowerPoint');await exportWeeklyPowerPoint(project,entities);setMessage('Rapport PowerPoint hebdomadaire téléchargé.')}catch(reason){setError(reason.message||'Impossible de générer le PowerPoint.')}finally{setWorking(false)}}
   return <div className="report-center">
     <section className="report-hero card"><div><span>RAPPORT DE PILOTAGE</span><h2>{project.name}</h2><p>Situation consolidée au {new Intl.DateTimeFormat('fr-FR',{dateStyle:'long'}).format(new Date())}</p></div><div className="report-hero-actions"><button className="btn ghost" disabled={working} onClick={exportPowerPoint}><Presentation size={16}/>{working?'Génération…':'PowerPoint hebdo'}</button><button className="btn primary" onClick={()=>window.print()}><Printer size={16}/>Imprimer / PDF</button></div></section>
+    <section className="card report-schedules"><div className="report-schedules-head"><div><CalendarClock size={20}/><span><b>Rapports planifiés</b><small>Synthèse chiffrée envoyée automatiquement au rythme choisi.</small></span></div>{canManage&&<button className="btn ghost" onClick={()=>setShowSchedule(value=>!value)}><Plus size={15}/>Planifier</button>}</div>{showSchedule&&<form className="report-schedule-form" onSubmit={createSchedule}><label>Nom<input required value={scheduleForm.name} onChange={event=>setScheduleForm({...scheduleForm,name:event.target.value})}/></label><label>Fréquence<select value={scheduleForm.frequency} onChange={event=>setScheduleForm({...scheduleForm,frequency:event.target.value})}><option value="daily">Chaque jour</option><option value="weekly">Chaque lundi</option><option value="monthly">Chaque début de mois</option></select></label><label>Heure<input type="time" required value={scheduleForm.hour} onChange={event=>setScheduleForm({...scheduleForm,hour:event.target.value})}/></label><button className="btn primary" disabled={scheduleBusy}>{scheduleBusy?'Planification…':'Activer'}</button></form>}<div className="report-schedule-list">{schedules.map(row=><article key={row.id}><span><b>{row.name}</b><small>{row.frequency==='daily'?'Chaque jour':row.frequency==='monthly'?'Chaque mois':'Chaque semaine'} · prochain envoi {new Intl.DateTimeFormat('fr-FR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(row.next_run_at))}</small></span><button className="btn ghost" onClick={()=>toggleSchedule(row)}>{row.enabled?'Suspendre':'Activer'}</button><button className="row-delete" onClick={()=>removeSchedule(row)} aria-label="Supprimer"><Trash2 size={15}/></button></article>)}{!schedules.length&&!showSchedule&&<p>Aucun rapport automatique planifié.</p>}</div></section>
     <div className="report-kpis"><ReportKpi label="Avancement" value={`${metrics.progress}%`} note={`${metrics.done}/${metrics.total} tâches terminées`}/><ReportKpi label="Budget" value={money(project.budget)} note={`${money(metrics.actual)} consommés`}/><ReportKpi label="Risques critiques" value={metrics.critical} note={`${(entities.risks||[]).filter(r=>r.status!=='Fermé').length} risques ouverts`}/><ReportKpi label="Points de gouvernance" value={metrics.openIssues+metrics.openChanges} note={`${metrics.openIssues} problèmes · ${metrics.openChanges} changements`}/></div>
     <div className="report-grid">
       <section className="card report-section"><header><BarChart3 size={18}/><div><h3>État d’avancement</h3><p>Progression moyenne du planning.</p></div></header><div className="report-progress"><div><i style={{width:`${metrics.progress}%`}}/></div><b>{metrics.progress}%</b></div><ReportRows rows={[

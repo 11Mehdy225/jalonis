@@ -1,4 +1,4 @@
-.mobile-menu-btn,.mobile-nav-close,.mobile-header-brand,.mobile-nav-backdrop{display:none}
+.mobile-menu-btn,.mobile-search-btn,.mobile-nav-close,.mobile-header-brand,.mobile-nav-backdrop{display:none}
 
 @media(min-width:761px) and (max-width:1024px){
   html,body,#root{width:100%;max-width:100%;min-width:0;overflow-x:hidden}
@@ -34,7 +34,7 @@
   .mobile-menu-btn{display:grid;flex:0 0 42px;width:42px;height:42px}
   .mobile-header-brand{display:flex;align-items:center;gap:7px;margin-right:auto;font-size:17px;font-weight:700;color:#20283b}.mobile-header-brand img{width:28px;height:28px;object-fit:contain}
   .app-shell.dark .mobile-header-brand{color:#f0f1f4}
-  .search{display:none}.icon-btn{width:42px;height:42px;flex:0 0 42px}.header-create{width:42px;height:42px;padding:0}.header-create span{display:none}
+  .search{display:none}.mobile-search-btn{display:grid}.search.mobile-search-open{display:flex;position:fixed;z-index:120;top:70px;left:12px;right:12px;width:auto;height:48px;margin:0;background:var(--card,#fff);box-shadow:0 16px 45px #10182d35}.search.mobile-search-open input{font-size:16px!important}.search.mobile-search-open kbd{display:none}.icon-btn{width:42px;height:42px;flex:0 0 42px}.header-create{width:42px;height:42px;padding:0}.header-create span{display:none}
   .content,.content.project-content{width:100%;max-width:none;padding:18px 14px calc(40px + env(safe-area-inset-bottom))}
   .project-content>.page-title,.project-content>.kpi-grid,.project-content>.dashboard-grid,.project-content>.card,.project-content>.table-card,.project-content>.people-grid,.project-content>.meeting-list,.project-content>.planning-toolbar,.project-content>.calendar,.project-content>.gantt-wrap,.project-content>.supplier-view,.project-content>.scrum-view,.project-content>:is(.stakeholder-view,.impact-center,.assistant-page,.action-tracker,.raid-center,.supplier-module,.finance-view,.governance-view,.report-center,.custom-fields-page,.resources-view){margin-left:0;margin-right:0}
 

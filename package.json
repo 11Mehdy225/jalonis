@@ -37,11 +37,12 @@
     "test:operations": "node scripts/check-project-operations.mjs",
     "test:project-deletion": "node scripts/check-project-deletion.mjs",
     "test:productivity": "node scripts/check-productivity-workflows.mjs",
+    "test:productivity-suite": "node scripts/check-productivity-suite.mjs",
     "test:language": "node scripts/check-language-preference.mjs",
     "test:onboarding": "node scripts/check-onboarding-performance.mjs",
     "test:jira": "node scripts/check-jira-import.mjs",
     "test:release": "node scripts/check-release-readiness.mjs",
-    "test": "npm run test:permissions && npm run test:project-access && npm run test:isolation && npm run test:collaboration && npm run test:billing && npm run test:subscription && npm run test:commercial && npm run test:security && npm run test:impact && npm run test:scrum-events && npm run test:observability && npm run test:backups && npm run test:operations && npm run test:project-deletion && npm run test:productivity && npm run test:language && npm run test:onboarding && npm run test:jira && npm run test:release && npm run supabase:check"
+    "test": "npm run test:permissions && npm run test:project-access && npm run test:isolation && npm run test:collaboration && npm run test:billing && npm run test:subscription && npm run test:commercial && npm run test:security && npm run test:impact && npm run test:scrum-events && npm run test:observability && npm run test:backups && npm run test:operations && npm run test:project-deletion && npm run test:productivity && npm run test:productivity-suite && npm run test:language && npm run test:onboarding && npm run test:jira && npm run test:release && npm run supabase:check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.1",

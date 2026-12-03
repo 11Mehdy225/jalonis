@@ -13,6 +13,8 @@ Deno.serve(async request=>{
     if(!url||!serviceKey||!resendKey||!cronSecret||!from)return Response.json({error:'Configuration e-mail incomplète.'},{status:503})
     if((request.headers.get('x-kavelyo-cron-secret')||request.headers.get('x-jalonis-cron-secret'))!==cronSecret)return Response.json({error:'Accès refusé.'},{status:401})
     const admin=createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}})
+    const {error:scheduledReportError}=await admin.rpc('queue_due_scheduled_reports')
+    if(scheduledReportError)throw scheduledReportError
     await queueDailyDigests(admin)
     const {data:pending,error:queueError}=await admin.from('email_deliveries').select('*').eq('status','pending').lte('scheduled_for',new Date().toISOString()).order('created_at').limit(50)
     if(queueError)throw queueError

@@ -1,4 +1,4 @@
-const makeMemory=()=>({ projects: [], tasks: [], task_dependencies: [], work_calendars: [], risks: [], team: [], meetings: [], sprints: [], scrum_events: [], scrum_event_entries: [], backlog_items: [], attachments: [], suppliers: [], procurements: [], supplier_quotes: [], supplier_contracts: [], supplier_evaluations: [], supplier_documents: [], comments: [], activities: [], notifications: [], checklist_items: [], sprint_snapshots: [], time_entries: [], cost_entries: [], change_requests: [], issues: [], decisions: [], stakeholders: [], raci_assignments: [], conflicts: [], communication_plans: [], custom_fields: [], custom_field_values: [], project_links: [], action_items: [] })
+const makeMemory=()=>({ projects: [], tasks: [], task_dependencies: [], work_calendars: [], risks: [], team: [], meetings: [], sprints: [], scrum_events: [], scrum_event_entries: [], backlog_items: [], attachments: [], suppliers: [], procurements: [], supplier_quotes: [], supplier_contracts: [], supplier_evaluations: [], supplier_documents: [], comments: [], activities: [], notifications: [], checklist_items: [], sprint_snapshots: [], time_entries: [], cost_entries: [], change_requests: [], issues: [], decisions: [], stakeholders: [], raci_assignments: [], conflicts: [], communication_plans: [], custom_fields: [], custom_field_values: [], project_links: [], action_items: [], automation_rules: [], dashboard_layouts: [], report_schedules: [] })
 let memory=makeMemory()
 const browserUser = { id: 'browser-user', membership_id: 'browser-owner', membership_status: 'Actif', full_name: 'Chef de projet', role: 'Propriétaire', preferred_language: localStorage.getItem('kavelyo-language')||'fr', notify_email: 1, notify_whatsapp: 0, notify_in_app: 1, notify_assignments: 1, notify_status_changes: 1, notify_comments: 1, daily_digest: 1, quiet_start: '20:00', quiet_end: '07:00' }
 const previewPlans = [
@@ -58,6 +58,25 @@ const previewApi = {
     list: async()=>previewTemplateMemories.get(browserWorkspace.workspace.id)||[],
     create: async data=>{const rows=previewTemplateMemories.get(browserWorkspace.workspace.id)||[],item={...data,id:crypto.randomUUID(),created_at:new Date().toISOString()};rows.unshift(item);previewTemplateMemories.set(browserWorkspace.workspace.id,rows);return item},
     remove: async id=>{const rows=(previewTemplateMemories.get(browserWorkspace.workspace.id)||[]).filter(item=>item.id!==id);previewTemplateMemories.set(browserWorkspace.workspace.id,rows);return {id}},
+  },
+  search: {
+    global: async query=>{const term=String(query||'').trim().toLowerCase();if(term.length<2)return[];const results=[];const labels={tasks:'task',backlog_items:'backlog',risks:'risk',action_items:'action',decisions:'decision',meetings:'meeting',suppliers:'supplier'};for(const state of [memory]){for(const project of state.projects||[])if(`${project.name||''} ${project.code||''} ${project.description||''}`.toLowerCase().includes(term))results.push({entity_type:'project',entity_id:project.id,project_id:project.id,project_name:project.name,title:project.name,subtitle:project.code||'Projet',updated_at:project.updated_at});for(const [type,label] of Object.entries(labels))for(const row of state[type]||[]){if(!`${row.title||row.name||''} ${row.description||row.notes||row.context||row.decision||''}`.toLowerCase().includes(term))continue;const project=state.projects.find(item=>item.id===row.project_id);results.push({entity_type:label,entity_id:row.id,project_id:row.project_id,project_name:project?.name||'Projet',title:row.title||row.name,subtitle:row.status||row.category||'',updated_at:row.updated_at})}}return results.sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||''))).slice(0,50)},
+  },
+  automations: {
+    list: async projectId=>memory.automation_rules.filter(row=>row.project_id===projectId),
+    create: async data=>{const item={...data,id:crypto.randomUUID(),run_count:0,last_run_at:null,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};memory.automation_rules.unshift(item);return item},
+    update: async(id,data)=>Object.assign(memory.automation_rules.find(row=>row.id===id),data,{updated_at:new Date().toISOString()}),
+    remove: async id=>{memory.automation_rules=memory.automation_rules.filter(row=>row.id!==id);return {ok:true}},
+  },
+  dashboard: {
+    getLayout: async projectId=>memory.dashboard_layouts.find(row=>row.project_id===projectId)||null,
+    saveLayout: async data=>{let item=memory.dashboard_layouts.find(row=>row.project_id===data.project_id);if(item)return Object.assign(item,data,{updated_at:new Date().toISOString()});item={...data,id:crypto.randomUUID(),created_at:new Date().toISOString(),updated_at:new Date().toISOString()};memory.dashboard_layouts.push(item);return item},
+  },
+  reportSchedules: {
+    list: async projectId=>memory.report_schedules.filter(row=>row.project_id===projectId),
+    create: async data=>{const item={...data,id:crypto.randomUUID(),last_run_at:null,created_at:new Date().toISOString(),updated_at:new Date().toISOString()};memory.report_schedules.unshift(item);return item},
+    update: async(id,data)=>Object.assign(memory.report_schedules.find(row=>row.id===id),data,{updated_at:new Date().toISOString()}),
+    remove: async id=>{memory.report_schedules=memory.report_schedules.filter(row=>row.id!==id);return {ok:true}},
   },
   media: {
     attach: async metadata => { const files=await chooseImages(true);const rows=await Promise.all(files.map(async file=>({...metadata,id:crypto.randomUUID(),file_name:file.name,mime_type:file.type,size_bytes:file.size,url:await asDataUrl(file)})));memory.attachments.push(...rows);return rows },

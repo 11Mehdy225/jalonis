@@ -1,0 +1,4 @@
+.global-search-host{position:fixed;z-index:150;top:62px;left:286px}
+.global-search-host .global-search-results{position:relative;left:auto;top:auto}
+@media(max-width:980px){.global-search-host{left:24px}}
+@media(max-width:760px){.global-search-host{left:12px;right:12px;top:70px}.global-search-host .global-search-results{position:relative;left:auto;right:auto;top:auto;width:100%}}
