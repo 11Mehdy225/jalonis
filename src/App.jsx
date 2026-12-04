@@ -426,7 +426,7 @@ function ProjectHeader({active,view,agileTab,members,canManage,canInvite,onNavig
   const [moreOpen,setMoreOpen]=useState(false)
   const labels={Résumé:'Overview',Impacts:'Impact',Assistant:'Assistant',Actions:'Actions',RAID:'RAID','Planning prédictif':'Predictive planning','Tableau Scrum':'Scrum board',Backlog:'Backlog',Fournisseurs:'Suppliers',Budget:'Budget',Rapports:'Reports',Automatisations:'Automations',Gouvernance:'Governance','Parties prenantes':'Stakeholders',Risques:'Risks','Équipe':'Team','Réunions':'Meetings','Activité':'Activity'}
   const tabs=PROJECT_TABS.filter(([target])=>moduleAllowed(active.methodology,target))
-  const primaryTabs=tabs.slice(0,11),secondaryTabs=tabs.slice(11)
+  const primaryTabs=tabs.slice(0,8),secondaryTabs=tabs.slice(8)
   const secondaryActive=secondaryTabs.some(([target,subtab])=>view===target&&(!subtab||agileTab===subtab))
   const tabButton=([target,subtab,label,Icon])=>{const selected=view===target&&(!subtab||agileTab===subtab);return <button key={`${target}-${subtab||''}`} className={selected?'active':''} onClick={()=>{onNavigate(target,subtab);setMoreOpen(false)}}><Icon size={15}/>{en?(labels[label]||label):label}</button>}
   return <div className="project-context">
