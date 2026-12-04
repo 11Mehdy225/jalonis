@@ -1,17 +1,25 @@
 .app-shell .task-rich-list .table-person select {
   width: min(170px,100%);
   min-height: 34px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: transparent;
-  color: inherit;
+  appearance: none;
+  border: 1px solid #d9d7f5;
+  border-radius: 9px;
+  padding: 0 30px 0 9px;
+  background-color: #f8f7ff;
+  background-image: linear-gradient(45deg,transparent 50%,#625ada 50%),linear-gradient(135deg,#625ada 50%,transparent 50%);
+  background-position: calc(100% - 14px) 14px,calc(100% - 9px) 14px;
+  background-size: 5px 5px,5px 5px;
+  background-repeat: no-repeat;
+  color: #4f49ce;
+  font-weight: 700;
   cursor: pointer;
 }
 .app-shell .task-rich-list .table-person select:hover,
 .app-shell .task-rich-list .table-person select:focus {
   border-color: var(--ui-border);
-  background: var(--ui-surface-soft);
+  background-color: var(--ui-surface-soft);
 }
+.app-shell.dark .task-rich-list .table-person select { border-color: #44405f; background-color: #29283d; color: #c9c6ff; }
 .app-shell .inline-priority,
 .app-shell .inline-date {
   min-height: 34px;

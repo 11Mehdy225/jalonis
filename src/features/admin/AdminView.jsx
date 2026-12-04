@@ -37,7 +37,10 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
   const createPromotion=async values=>{setBusy('promotion:create');setError('');try{await onCreatePromotion(values);await load()}catch(reason){setError(reason.message||'Impossible de créer ce code.');setBusy('');throw reason}}
   const togglePromotion=async row=>{setBusy(`promotion:${row.id}`);setError('');try{await onSetPromotionActive({p_code_id:row.id,p_active:!row.active});await load()}catch(reason){setError(reason.message||'Impossible de modifier ce code.');setBusy('')}}
   const trainingAction=async(type,callback,payload)=>{setBusy(`training:${type}`);setError('');try{await callback(payload);await load();return true}catch(reason){setError(reason.message||'Action impossible sur cette formation.');setBusy('');return false}}
-  if(!data)return <section className="card admin-loading"><RefreshCw className={busy?'spin':''}/><b>Chargement de la console Kavelyo…</b>{error&&<p>{error}</p>}</section>
+  if(!data){
+    const securityRequired=/Administrateur Kavelyo requis/i.test(error)
+    return <section className={`card admin-loading${error?' failed':''}`}>{securityRequired?<ShieldCheck/>:<RefreshCw className={busy?'spin':''}/>}<b>{securityRequired?'Protection administrateur à confirmer':error?'Console momentanément indisponible':'Chargement de la console Kavelyo…'}</b>{error&&<p>{securityRequired?'Votre compte est bien administrateur. La console exige une session avec double authentification. Ouvrez Paramètres, activez ou confirmez cette protection, puis réessayez.':error}</p>}{error&&<div className="admin-loading-actions"><button className="btn primary" onClick={()=>window.location.reload()}><RefreshCw size={16}/>Recharger et confirmer</button><button className="btn ghost" onClick={load}>Réessayer</button></div>}</section>
+  }
   const metrics=data.metrics||{}
   return <div className="admin-page">
     {error&&<div className="app-error">{error}<button onClick={()=>setError('')}>×</button></div>}

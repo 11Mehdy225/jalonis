@@ -57,11 +57,17 @@
 .member-stack span, .member-stack em { width: 29px; height: 29px; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; background: #26314c; color: #fff; font-size:12px; font-style: normal; font-weight: 700; margin-left: -7px; }
 .member-stack span:nth-child(2n) { background: #167f9a; }
 .member-stack em { background: #eef0f5; color: #697186; }
-.project-tabs { display: flex; align-items: center; gap: 3px; padding: 0 26px; overflow-x: auto; }
+.project-tabs { position: relative; display: flex; align-items: center; gap: 3px; padding: 0 26px; overflow: visible; }
 .project-tabs button { height: 42px; display: flex; align-items: center; gap: 6px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: #71798c; padding: 0 11px; font-size:12px; font-weight: 600; white-space: nowrap; }
 .project-tabs button:hover { color: var(--project-color, #4f49d4); background: #fafaff; }
 .project-tabs button.active { color: var(--project-color, #4f46e5); border-bottom-color: var(--project-color, #4f46e5); }
-.project-tabs .project-tab-more { margin-left: auto; }
+.project-tabs-more { position: relative; margin-left: auto; flex: none; }
+.project-tabs .project-tab-more { margin-left: 0; }
+.project-tabs-more.active > .project-tab-more { color: var(--project-color,#4f46e5); border-bottom-color: var(--project-color,#4f46e5); }
+.project-tabs-menu { position: absolute; z-index: 80; top: calc(100% + 7px); right: 0; display: grid; width: 230px; padding: 7px; border: 1px solid #e0e3eb; border-radius: 12px; background: #fff; box-shadow: 0 18px 50px #17213c24; }
+.project-tabs .project-tabs-menu button { width: 100%; height: 39px; justify-content: flex-start; border: 0; border-radius: 8px; padding: 0 11px; }
+.project-tabs .project-tabs-menu button.active { background: #efeeff; }
+.app-shell.dark .project-tabs-menu { background: #25282f; border-color: #3a3e48; }
 .compact-title { margin-bottom: 18px !important; }
 .compact-title h1 { font-size: 20px; }
 .compact-title p { font-size:12px; }
@@ -96,6 +102,8 @@
 @media(max-width:600px){.project-deletion-counts{grid-template-columns:1fr 1fr}.project-list-row{grid-template-columns:minmax(0,1fr) 40px 40px}.project-list-row>.project-remove,.project-list-row>.project-template-save{width:40px}}
 
 @media (max-width: 1180px) {
+  .project-tabs { overflow-x: auto; overflow-y: visible; }
+  .project-tabs-more { margin-left: 0; }
   .project-tabs button { padding: 0 8px; }
   .project-context-main { padding-left: 24px; padding-right: 24px; }
   .project-content > .page-title, .project-content > .kpi-grid, .project-content > .dashboard-grid, .project-content > .card, .project-content > .table-card, .project-content > .people-grid, .project-content > .meeting-list, .project-content > .planning-toolbar, .project-content > .calendar, .project-content > .gantt-wrap, .project-content > .supplier-view, .project-content > .scrum-view { margin-left: 22px; margin-right: 22px; }
