@@ -399,12 +399,17 @@
 
 /* Dark Gantt, clickable rows and discreet warnings */
 .app-shell .gantt-list-row { width: 100%; padding: 0; border: 0; border-bottom: 1px solid #343842; background: transparent; text-align: left; cursor: pointer; }
-.app-shell .gantt-list-row:hover { background: #292d34; }
+.app-shell .gantt-list-row:hover { background: #f1f0ff; color: #30384d; }
+.app-shell .gantt-list-row:hover span:nth-child(2) { color: #4f46c8; }
+.app-shell .gantt-list-row.critical:hover span:nth-child(2) { color: #b9342d; }
 .app-shell .gantt-bar { border: 0; cursor: pointer; }
 .app-shell .gantt-milestone { border: 0; cursor: pointer; padding: 0; }
 .app-shell.dark .schedule-insights>div,.app-shell.dark .gantt-toolbar,.app-shell.dark .gantt-table,.app-shell.dark .gantt-scroll { background: #202329; border-color: #393e48; }
 .app-shell.dark .schedule-insights>div { color: #c3c9d3; }
 .app-shell.dark .schedule-insights>div b,.app-shell.dark .gantt-list-row span:nth-child(2) { color: #edf0f5; }
+.app-shell.dark .gantt-list-row:hover { background: #292d34; color: #d8dce5; }
+.app-shell.dark .gantt-list-row:hover span:nth-child(2) { color: #fff; }
+.app-shell.dark .gantt-list-row.critical:hover span:nth-child(2) { color: #ffaaa3; }
 .app-shell.dark .schedule-insights>div.alert,.app-shell.dark .overload-banner { background: #31261f; border-color: #6a482f; color: #f2a66f; }
 .app-shell.dark .overload-banner span { color: #d7b49d; }
 .app-shell.dark .gantt-list-head,.app-shell.dark .gantt-scale { background: #191c21; border-color: #3a3f49; color: #b7beca; }
