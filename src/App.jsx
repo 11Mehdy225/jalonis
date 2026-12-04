@@ -424,17 +424,26 @@ const PROJECT_TABS=[
 function ProjectHeader({active,view,agileTab,members,canManage,canInvite,onNavigate,onShare,onAccess,onBranding}){
   const [language]=useLanguage(),en=language==='en'
   const [moreOpen,setMoreOpen]=useState(false)
+  const moreRef=useRef(null)
   const labels={Résumé:'Overview',Impacts:'Impact',Assistant:'Assistant',Actions:'Actions',RAID:'RAID','Planning prédictif':'Predictive planning','Tableau Scrum':'Scrum board',Backlog:'Backlog',Fournisseurs:'Suppliers',Budget:'Budget',Rapports:'Reports',Automatisations:'Automations',Gouvernance:'Governance','Parties prenantes':'Stakeholders',Risques:'Risks','Équipe':'Team','Réunions':'Meetings','Activité':'Activity'}
   const tabs=PROJECT_TABS.filter(([target])=>moduleAllowed(active.methodology,target))
-  const primaryTabs=tabs.slice(0,8),secondaryTabs=tabs.slice(8)
+  const primaryTabs=tabs.slice(0,10),secondaryTabs=tabs.slice(10)
   const secondaryActive=secondaryTabs.some(([target,subtab])=>view===target&&(!subtab||agileTab===subtab))
   const tabButton=([target,subtab,label,Icon])=>{const selected=view===target&&(!subtab||agileTab===subtab);return <button key={`${target}-${subtab||''}`} className={selected?'active':''} onClick={()=>{onNavigate(target,subtab);setMoreOpen(false)}}><Icon size={15}/>{en?(labels[label]||label):label}</button>}
+  useEffect(()=>{
+    if(!moreOpen)return undefined
+    const close=event=>{if(!moreRef.current?.contains(event.target))setMoreOpen(false)}
+    const escape=event=>{if(event.key==='Escape')setMoreOpen(false)}
+    document.addEventListener('pointerdown',close)
+    document.addEventListener('keydown',escape)
+    return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape)}
+  },[moreOpen])
   return <div className="project-context">
     <div className="project-context-main">
       <div><span className="project-breadcrumb">{en?'Projects':'Projets'} <ChevronRight size={13}/> {active.code||(en?'Active project':'Projet actif')}</span><div className="project-heading">{active.logo_url?<img className="project-mark project-logo" src={active.logo_url} alt={`Logo ${active.name}`}/>:<span className="project-mark">{active.name?.[0]||'J'}</span>}<div><h1>{active.name}</h1><p>{active.methodology||'Hybride'} · {active.status||(en?'In progress':'En cours')}</p></div></div></div>
       <div className="project-actions"><div className="member-stack">{members.slice(0,4).map((member,index)=><span key={member.id||index} title={member.full_name}>{(member.full_name||'M').split(' ').map(part=>part[0]).slice(0,2).join('')}</span>)}{members.length>4&&<em>+{members.length-4}</em>}</div>{canManage&&<button className="btn ghost" onClick={onAccess}><LockKeyhole size={15}/>{en?'Access':'Accès'}</button>}{canManage&&<button className="btn ghost" onClick={onBranding}><Palette size={15}/>{en?'Customize':'Personnaliser'}</button>}{canInvite&&<button className="btn ghost" onClick={onShare}><Share2 size={15}/>{en?'Share':'Partager'}</button>}</div>
     </div>
-    <nav className="project-tabs">{primaryTabs.map(tabButton)}{secondaryTabs.length>0&&<div className={`project-tabs-more${secondaryActive?' active':''}`}><button className="project-tab-more" aria-haspopup="menu" aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}><MoreHorizontal size={16}/>{en?'More':'Plus'}</button>{moreOpen&&<div className="project-tabs-menu" role="menu">{secondaryTabs.map(tabButton)}</div>}</div>}</nav>
+    <nav className="project-tabs">{primaryTabs.map(tabButton)}{secondaryTabs.length>0&&<div ref={moreRef} className={`project-tabs-more${secondaryActive?' active':''}`}><button className="project-tab-more" aria-haspopup="menu" aria-expanded={moreOpen} onClick={()=>setMoreOpen(value=>!value)}><MoreHorizontal size={16}/>{en?'More':'Plus'}</button>{moreOpen&&<div className="project-tabs-menu" role="menu">{secondaryTabs.map(tabButton)}</div>}</div>}</nav>
   </div>
 }
 
