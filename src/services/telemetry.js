@@ -31,7 +31,11 @@ export async function trackTelemetry(event_type,{severity='info',route=location.
 }
 
 export function initializeTelemetry(){
-  document.addEventListener('click',event=>{const target=event.target?.closest?.('[data-telemetry-action]');if(target)recordTelemetryAction(target.dataset.telemetryAction)},{capture:true})
+  document.addEventListener('click',event=>{
+    const target=event.target?.closest?.('[data-telemetry-action],button,a')
+    const action=target?.dataset?.telemetryAction||(target?.tagName==='A'?`navigation:${new URL(target.href,location.origin).pathname}`:target?.tagName==='BUTTON'?`bouton:${target.getAttribute('name')||target.getAttribute('type')||'commande'}`:'')
+    if(action)recordTelemetryAction(`interaction:${action}`)
+  },{capture:true})
   window.addEventListener('error',event=>trackTelemetry('client_error',{severity:'error',message:event.message,fingerprint:`window:${event.filename||''}:${event.lineno||0}`,stack:event.error?.stack||''}))
   window.addEventListener('unhandledrejection',event=>trackTelemetry('client_error',{severity:'error',message:event.reason?.message||String(event.reason||'Promesse rejetée'),fingerprint:`promise:${event.reason?.name||'unknown'}`,stack:event.reason?.stack||''}))
   trackTelemetry('session',{message:'Session applicative ouverte'})
