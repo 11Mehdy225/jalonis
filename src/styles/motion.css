@@ -1,0 +1,65 @@
+:root{
+  --motion-fast:170ms;
+  --motion-content:260ms;
+  --motion-panel:300ms;
+  --motion-ease:cubic-bezier(.22,1,.36,1);
+  --skeleton-base:#e9ecf3;
+  --skeleton-highlight:#f7f8fb;
+}
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+
+.view-stage{min-height:420px;animation:view-enter var(--motion-content) var(--motion-ease) both;transform-origin:50% 0}
+.project-content>.view-stage{width:100%;min-width:0}.project-content>.view-stage>:not(.project-context){margin-left:30px;margin-right:30px}
+.view-stage.is-pending{opacity:.84;transition:opacity var(--motion-fast) ease}
+@keyframes view-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+button,a,input,select,textarea{transition-duration:var(--motion-fast);transition-timing-function:var(--motion-ease)}
+button:active:not(:disabled){opacity:.76}
+button:disabled,[aria-disabled="true"]{cursor:not-allowed}
+.app-error,.app-notice,.offline-banner,.sync-indicator{animation:notice-enter var(--motion-content) var(--motion-ease) both}
+@keyframes notice-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+.modal-backdrop{animation:backdrop-in var(--motion-content) var(--motion-ease) both}
+.modal-backdrop>.modal{animation:dialog-in var(--motion-panel) var(--motion-ease) both;will-change:transform,opacity}
+.modal-backdrop.is-closing{pointer-events:none;animation:backdrop-out var(--motion-fast) ease both}
+.modal-backdrop.is-closing>.modal{animation:dialog-out var(--motion-fast) ease both}
+@keyframes backdrop-in{from{opacity:0}to{opacity:1}}
+@keyframes backdrop-out{from{opacity:1}to{opacity:0}}
+@keyframes dialog-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes dialog-out{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(4px) scale(.995)}}
+
+.notification-panel,.global-search-results,.project-tabs-menu,.automation-form,.incident-diagnostic,.incident-resolution-form,.training-panel{animation:panel-enter var(--motion-content) var(--motion-ease) both}
+@keyframes panel-enter{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+
+.view-skeleton,.admin-console-skeleton,.monitoring-skeleton{display:grid;gap:16px;min-height:420px;align-content:start}
+.view-skeleton{padding:8px 0}
+.view-skeleton-heading{display:flex;align-items:center;gap:12px;min-height:76px}
+.view-skeleton-heading>i{width:48px;height:48px;border-radius:14px}
+.view-skeleton-heading>span{display:grid;gap:9px;width:min(440px,65%)}
+.view-skeleton-heading b{width:58%;height:22px;border-radius:7px}.view-skeleton-heading small{width:88%;height:13px;border-radius:5px}
+.view-skeleton-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.view-skeleton-kpis>i{height:116px;border-radius:14px}
+.view-skeleton-panel{display:grid;gap:12px;min-height:320px;padding:22px;border:1px solid var(--border,#e2e5ec);border-radius:16px;background:var(--card,#fff)}
+.view-skeleton-panel>i{height:42px;border-radius:9px}.view-skeleton-panel>i:first-child{width:34%;height:24px}.view-skeleton-panel>i:last-child{width:72%}
+.view-skeleton i,.view-skeleton b,.view-skeleton small,.skeleton-card i,.skeleton-card small,.skeleton-card b,.skeleton-card em,.skeleton-wide i,.skeleton-wide b,.skeleton-wide small,.monitoring-skeleton i,.search-result-skeleton i{display:block;background:linear-gradient(100deg,var(--skeleton-base) 25%,var(--skeleton-highlight) 42%,var(--skeleton-base) 60%);background-size:220% 100%;animation:skeleton-shimmer 1.35s ease-in-out infinite}
+@keyframes skeleton-shimmer{from{background-position:100% 0}to{background-position:-120% 0}}
+
+.admin-console-skeleton{min-height:720px}.skeleton-card{display:flex;align-items:center;gap:12px;min-height:92px}.skeleton-card>i{width:40px;height:40px;border-radius:11px}.skeleton-card>span{display:grid;gap:7px;flex:1}.skeleton-card small{width:54%;height:10px;border-radius:4px}.skeleton-card b{width:70%;height:18px;border-radius:5px}.skeleton-card em{width:82%;height:9px;border-radius:4px}.skeleton-wide{min-height:300px}.skeleton-wide header{display:flex;gap:10px}.skeleton-wide header>i{width:38px;height:38px;border-radius:10px}.skeleton-wide header>span{display:grid;gap:7px;width:45%}.skeleton-wide header b{width:45%;height:15px;border-radius:5px}.skeleton-wide header small{width:90%;height:10px;border-radius:4px}.skeleton-wide>div{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:22px}.skeleton-wide>div i{height:92px;border-radius:12px}
+
+.monitoring-skeleton{min-height:230px;padding:16px 18px}.monitoring-skeleton>div{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}.monitoring-skeleton>div i{height:66px;border-radius:10px}.monitoring-skeleton>section{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}.monitoring-skeleton>section i{height:84px;border-radius:10px}
+.search-result-skeleton{display:grid;gap:1px;padding:1px 0}.search-result-skeleton i{height:58px}.global-search-results>button.is-stale{opacity:.58;pointer-events:none;transition:opacity var(--motion-fast) ease}
+
+.app-shell.dark{--skeleton-base:#2d313b;--skeleton-highlight:#3a3f4b}
+
+@media(max-width:900px){
+  .view-stage,.view-skeleton{min-height:360px}.view-skeleton-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.view-skeleton-kpis>i{height:94px}.skeleton-wide>div{grid-template-columns:repeat(2,1fr)}.monitoring-skeleton>div{grid-template-columns:repeat(2,1fr)}.monitoring-skeleton>section{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:1180px){.project-content>.view-stage>:not(.project-context){margin-left:22px;margin-right:22px}}
+@media(max-width:1024px){.project-content>.view-stage>:not(.project-context){margin-left:0;margin-right:0}}
+@media(max-width:560px){.view-skeleton-kpis{grid-template-columns:1fr}.view-skeleton-kpis>i:nth-child(n+3){display:none}.view-skeleton-panel{min-height:260px;padding:16px}.admin-console-skeleton .admin-metrics{grid-template-columns:1fr}.skeleton-wide>div,.monitoring-skeleton>div,.monitoring-skeleton>section{grid-template-columns:1fr}}
+
+@media(prefers-reduced-motion:reduce){
+  :root{--motion-fast:1ms;--motion-content:1ms;--motion-panel:1ms}
+  .view-stage,.app-error,.app-notice,.offline-banner,.sync-indicator,.modal-backdrop,.modal-backdrop>.modal,.notification-panel,.global-search-results,.project-tabs-menu,.automation-form,.incident-diagnostic,.incident-resolution-form,.training-panel{animation:none!important;transform:none!important}
+  .view-stage.is-pending{opacity:1}.view-skeleton i,.view-skeleton b,.view-skeleton small,.skeleton-card i,.skeleton-card small,.skeleton-card b,.skeleton-card em,.skeleton-wide i,.skeleton-wide b,.skeleton-wide small,.monitoring-skeleton i,.search-result-skeleton i{animation:none;background:var(--skeleton-base)}
+}

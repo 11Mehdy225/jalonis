@@ -1,4 +1,4 @@
-import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { api, isDesktopCloud } from './services/api'
 import Modal from './shared/Modal'
 import ProjectForm from './features/projects/ProjectForm'
@@ -22,28 +22,34 @@ import './styles/onboarding.css'
 import './styles/global-search-host.css'
 import './styles/dashboard-layout.css'
 import './styles/bulk-actions.css'
+import './styles/motion.css'
 import { cloudAuth, isCloudConfigured } from './services/supabase'
 import { MfaSettingsCard } from './features/auth/MfaSecurity'
 import { permissionsFor } from './services/permissions'
 import { LANGUAGE_OPTIONS, copy, localeFor, useLanguage } from './services/language'
 import { LayoutDashboard, FolderKanban, FileText, CalendarRange, CalendarDays, List, Columns3, Users, ShieldAlert, AlertTriangle, MessageSquareText, Settings, Plus, Search, Bell, ChevronRight, ChevronLeft, CircleDollarSign, Clock3, Target, HardDrive, MoreHorizontal, Trash2, ArrowUpRight, Database, CheckCircle2, Truck, Building2, Share2, Moon, Sun, ChartNoAxesGantt, ClipboardList, ImagePlus, Palette, Gavel, FileDown, Diamond, Sparkles, Menu, X, Shield, Workflow, LogOut, LockKeyhole, ListChecks, Grid2X2, Copy, Repeat2, ListTree } from 'lucide-react'
 
-const GanttView=lazy(()=>import('./features/planning/GanttView'))
-const PlanningSettings=lazy(()=>import('./features/planning/PlanningSettings'))
-const ScrumView=lazy(()=>import('./features/agile/ScrumView'))
-const SupplierManagement=lazy(()=>import('./features/procurement/SupplierManagement'))
-const ActivityView=lazy(()=>import('./features/collaboration/ActivityView'))
-const ResourceManagement=lazy(()=>import('./features/resources/ResourceManagement'))
-const FinancialView=lazy(()=>import('./features/finance/FinancialView'))
-const GovernanceView=lazy(()=>import('./features/governance/GovernanceView'))
-const StakeholderManagement=lazy(()=>import('./features/stakeholders/StakeholderManagement'))
-const ReportCenter=lazy(()=>import('./features/reports/ReportCenter'))
-const ProjectAssistant=lazy(()=>import('./features/assistant/ProjectAssistant'))
-const AdminView=lazy(()=>import('./features/admin/AdminView'))
-const ImpactCenter=lazy(()=>import('./features/impact/ImpactCenter'))
-const ActionTracker=lazy(()=>import('./features/actions/ActionTracker'))
-const RaidCenter=lazy(()=>import('./features/raid/RaidCenter'))
-const AutomationCenter=lazy(()=>import('./features/automation/AutomationCenter'))
+const viewLoaders={
+  tasks:()=>import('./features/planning/GanttView'),planningSettings:()=>import('./features/planning/PlanningSettings'),scrum:()=>import('./features/agile/ScrumView'),suppliers:()=>import('./features/procurement/SupplierManagement'),activity:()=>import('./features/collaboration/ActivityView'),team:()=>import('./features/resources/ResourceManagement'),finance:()=>import('./features/finance/FinancialView'),governance:()=>import('./features/governance/GovernanceView'),stakeholders:()=>import('./features/stakeholders/StakeholderManagement'),reports:()=>import('./features/reports/ReportCenter'),assistant:()=>import('./features/assistant/ProjectAssistant'),admin:()=>import('./features/admin/AdminView'),impact:()=>import('./features/impact/ImpactCenter'),actions:()=>import('./features/actions/ActionTracker'),raid:()=>import('./features/raid/RaidCenter'),automations:()=>import('./features/automation/AutomationCenter'),
+}
+const preloadPromises=new Map()
+const preloadView=view=>{const load=viewLoaders[view];if(!load)return Promise.resolve();if(!preloadPromises.has(view))preloadPromises.set(view,load());return preloadPromises.get(view)}
+const GanttView=lazy(()=>preloadView('tasks'))
+const PlanningSettings=lazy(()=>preloadView('planningSettings'))
+const ScrumView=lazy(()=>preloadView('scrum'))
+const SupplierManagement=lazy(()=>preloadView('suppliers'))
+const ActivityView=lazy(()=>preloadView('activity'))
+const ResourceManagement=lazy(()=>preloadView('team'))
+const FinancialView=lazy(()=>preloadView('finance'))
+const GovernanceView=lazy(()=>preloadView('governance'))
+const StakeholderManagement=lazy(()=>preloadView('stakeholders'))
+const ReportCenter=lazy(()=>preloadView('reports'))
+const ProjectAssistant=lazy(()=>preloadView('assistant'))
+const AdminView=lazy(()=>preloadView('admin'))
+const ImpactCenter=lazy(()=>preloadView('impact'))
+const ActionTracker=lazy(()=>preloadView('actions'))
+const RaidCenter=lazy(()=>preloadView('raid'))
+const AutomationCenter=lazy(()=>preloadView('automations'))
 
 const currentLocale = () => localeFor(document.documentElement.lang)
 const money = (n,currency='XOF') => new Intl.NumberFormat(currentLocale(),{style:'currency',currency,maximumFractionDigits:0}).format(Number(n)||0)
@@ -77,6 +83,7 @@ export default function App() {
   const [customTemplates,setCustomTemplates]=useState([]),[templateProject,setTemplateProject]=useState(null),[templateBusy,setTemplateBusy]=useState(false)
   const [online,setOnline]=useState(()=>navigator.onLine)
   const [booting,setBooting]=useState(true),[syncState,setSyncState]=useState('idle')
+  const [viewPending,startViewTransition]=useTransition()
   const searchRef=useRef(null)
   const deferredQuery=useDeferredValue(query)
   const active=projects.find(p=>p.id===activeId)
@@ -100,6 +107,7 @@ export default function App() {
   useEffect(()=>{if(!workspace?.is_platform_admin||new URLSearchParams(location.search).get('open')!=='admin-incidents')return;setView('admin');location.hash='admin-incidents';const params=new URLSearchParams(location.search);params.delete('open');history.replaceState({},'',`${location.pathname}${params.size?`?${params}`:''}#admin-incidents`)},[workspace?.is_platform_admin])
   useEffect(()=>{const saved=workspace?.current_user?.preferred_language;if(saved&&saved!==language)setLanguage(saved)},[workspace?.current_user?.preferred_language])
   useEffect(()=>{const openSearch=event=>{if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();searchRef.current?.focus()}};window.addEventListener('keydown',openSearch);return()=>window.removeEventListener('keydown',openSearch)},[])
+  useEffect(()=>{if(!active)return;const likely=active.methodology==='Scrum'?'scrum':'tasks';const schedule=window.requestIdleCallback||((callback)=>setTimeout(callback,400));const cancel=window.cancelIdleCallback||clearTimeout;const id=schedule(()=>preloadView(likely),{timeout:1200});return()=>cancel(id)},[active?.id,active?.methodology])
 
   const stats=useMemo(()=>{
     const scrumItems=entities.backlog_items.filter(item=>item.item_type!=='Epic'),isScrum=active?.methodology==='Scrum',total=isScrum?scrumItems.length:entities.tasks.length
@@ -323,7 +331,7 @@ export default function App() {
   async function updateMemberRole(id,role){if(!permissions.manageWorkspace)return deny('Seuls le propriétaire et les administrateurs peuvent modifier les rôles.');try{setError('');setWorkspace(await api.workspace.updateMemberRole(id,role))}catch(reason){setError(reason.message||'Impossible de modifier ce rôle')}}
   async function saveProjectAccess(data){try{setError('');const next=await api.projects.setAccess(activeId,data);setProjectAccess(next);setProjects(rows=>rows.map(project=>project.id===activeId?{...project,access_mode:next.access_mode}:project));setNotice('Accès au projet mis à jour.');setModal(null)}catch(reason){setError(reason.message||'Impossible de modifier les accès.');throw reason}}
   function toggleTheme(){setDark(value=>{const next=!value;localStorage.setItem('kavelyo-theme',next?'dark':'light');return next})}
-  function openProjectView(nextView,nextAgileTab){if(nextAgileTab)setAgileTab(nextAgileTab);setView(nextView);setMobileNav(false)}
+  function openProjectView(nextView,nextAgileTab){preloadView(nextView);startViewTransition(()=>{if(nextAgileTab)setAgileTab(nextAgileTab);setView(nextView)});setMobileNav(false)}
   async function readNotification(item){
     if(item._platform){const updated=await api.admin.readAlert(item.id);setWorkspace(current=>({...current,platform_alerts:(current.platform_alerts||[]).map(row=>row.id===item.id?updated:row)}));if(item.target==='admin-incidents'){location.hash='admin-incidents';setView('admin');setNotificationOpen(false)};return}
     const updated=await api.entities.update('notifications',item.id,{is_read:true});setEntities(current=>({...current,notifications:current.notifications.map(row=>row.id===item.id?updated:row)}))
@@ -343,20 +351,20 @@ export default function App() {
       <div className="brand"><img src="./assets/kavelyo-logo.png"/><div><strong>Kavelyo</strong><span>Pilotage de projets</span></div><button className="mobile-nav-close" aria-label="Fermer le menu" onClick={()=>setMobileNav(false)}><X size={21}/></button></div>
       <div className="workspace-label">{tr('ESPACE DE TRAVAIL','WORKSPACE')}</div>
       <button className="project-switcher" onClick={()=>{setModal('workspace-switcher');setMobileNav(false)}} style={{'--project-color':active?.theme_color||'#4f46e5'}}>{active?.logo_url?<img className="project-avatar project-logo" src={active.logo_url} alt=""/>:<span className="project-avatar">{active?.name?.[0]||workspace?.workspace?.name?.[0]||'J'}</span>}<span><b>{workspace?.workspace?.name||'Mon espace Kavelyo'}</b><small>{active?.name||'Aucun projet sélectionné'}</small></span><ChevronRight size={16}/></button>
-      <nav>{visibleNav.map(([id,label,Icon])=><button key={id} data-telemetry-action={`navigation:${id}`} className={view===id?'active':''} onClick={()=>{setView(id);setMobileNav(false)}}><Icon size={18}/><span>{label}</span>{id==='risks'&&stats.critical>0?<em>{stats.critical}</em>:null}</button>)}</nav>
-      <div className="sidebar-bottom">{workspace?.is_platform_admin&&<button data-telemetry-action="navigation:admin" className={view==='admin'?'active':''} onClick={()=>{setView('admin');setMobileNav(false)}}><Shield size={18}/>{tr('Administration SaaS','SaaS administration')}</button>}<button data-telemetry-action="navigation:workspace" className={view==='workspace'?'active':''} onClick={()=>{setView('workspace');setMobileNav(false)}}><Building2 size={18}/>{tr('Espace & accès','Workspace & access')}</button><button data-telemetry-action="open:project-portfolio" onClick={()=>{setModal('projects');setMobileNav(false)}}><FolderKanban size={18}/>{tr('Tous les projets','All projects')}</button><button data-telemetry-action="navigation:settings" onClick={()=>{setView('settings');setMobileNav(false)}}><Settings size={18}/>{tr('Paramètres','Settings')}</button></div>
+      <nav>{visibleNav.map(([id,label,Icon])=><button key={id} data-telemetry-action={`navigation:${id}`} className={view===id?'active':''} onPointerEnter={()=>preloadView(id)} onFocus={()=>preloadView(id)} onClick={()=>openProjectView(id)}><Icon size={18}/><span>{label}</span>{id==='risks'&&stats.critical>0?<em>{stats.critical}</em>:null}</button>)}</nav>
+      <div className="sidebar-bottom">{workspace?.is_platform_admin&&<button data-telemetry-action="navigation:admin" className={view==='admin'?'active':''} onPointerEnter={()=>preloadView('admin')} onFocus={()=>preloadView('admin')} onClick={()=>openProjectView('admin')}><Shield size={18}/>{tr('Administration SaaS','SaaS administration')}</button>}<button data-telemetry-action="navigation:workspace" className={view==='workspace'?'active':''} onClick={()=>openProjectView('workspace')}><Building2 size={18}/>{tr('Espace & accès','Workspace & access')}</button><button data-telemetry-action="open:project-portfolio" onClick={()=>{setModal('projects');setMobileNav(false)}}><FolderKanban size={18}/>{tr('Tous les projets','All projects')}</button><button data-telemetry-action="navigation:settings" onClick={()=>openProjectView('settings')}><Settings size={18}/>{tr('Paramètres','Settings')}</button></div>
       <div className="user-chip"><div className="avatar">{(currentUser?.full_name||'CP').split(' ').map(part=>part[0]).slice(0,2).join('')}</div><div><b>{currentUser?.full_name||'Chef de projet'}</b><small>{currentUser?.role||'Administrateur local'}</small></div><MoreHorizontal size={17}/></div>
       {(isDesktopCloud||(!window.kavelyo&&new URLSearchParams(window.location.search).get('preview')!=='1'))&&<button className="sidebar-signout" onClick={signOut}><LogOut size={16}/><span>{tr('Déconnexion','Sign out')}</span></button>}
     </aside>
     <main>
-      <header className="app-header"><button className="icon-btn mobile-menu-btn" aria-label={tr('Ouvrir le menu','Open menu')} onClick={()=>setMobileNav(true)}><Menu size={21}/></button><span className="mobile-header-brand"><img src="./assets/kavelyo-logo.png" alt=""/>Kavelyo</span><button className="icon-btn mobile-search-btn" aria-label={tr('Recherche globale','Global search')} aria-expanded={mobileSearchOpen} onClick={()=>{setMobileSearchOpen(value=>!value);setTimeout(()=>searchRef.current?.focus(),0)}}>{mobileSearchOpen?<X size={19}/>:<Search size={19}/>}</button><div className={`search${mobileSearchOpen?' mobile-search-open':''}`}><Search size={17}/><input ref={searchRef} type="search" aria-label={tr('Recherche globale','Global search')} placeholder={tr('Rechercher partout…','Search everywhere…')} value={query} onChange={e=>setQuery(e.target.value)}/><kbd aria-hidden="true">⌘ K</kbd></div>{syncState!=='idle'&&<span className={`sync-indicator ${syncState}`} role="status" aria-live="polite">{syncState==='saving'?<Clock3 size={14}/>:syncState==='saved'?<CheckCircle2 size={14}/>:<ShieldAlert size={14}/>}<span>{syncState==='saving'?tr('Enregistrement…','Saving…'):syncState==='saved'?tr('Enregistré','Saved'):tr('Échec de synchronisation','Sync failed')}</span></span>}<button className="icon-btn" aria-label={dark?tr('Activer le mode clair','Use light mode'):tr('Activer le mode sombre','Use dark mode')} title={dark?tr('Mode clair','Light mode'):tr('Mode sombre','Dark mode')} onClick={toggleTheme}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><button className="icon-btn notification-trigger" aria-label={unreadNotifications?`${tr('Notifications','Notifications')}, ${unreadNotifications}`:tr('Notifications','Notifications')} aria-haspopup="true" aria-expanded={notificationOpen} title={tr('Notifications','Notifications')} onClick={()=>setNotificationOpen(value=>!value)}><Bell size={18}/>{unreadNotifications>0&&<span className="notification-badge">{unreadNotifications>9?'9+':unreadNotifications}</span>}</button>{permissions.createProject&&<button className="btn primary header-create" onClick={()=>setModal('project')}><Plus size={17}/><span>{tr('Créer','Create')}</span></button>}{notificationOpen&&<NotificationCenter notifications={visibleNotifications} onRead={readNotification} onReadAll={readAllNotifications} onClose={()=>setNotificationOpen(false)}/>}</header>
-      <div className="global-search-host"><GlobalSearchResults query={query} onClose={()=>{setQuery('');setMobileSearchOpen(false)}} onSelect={(row,kind)=>{setActiveId(row.project_id);if(kind.subtab)setAgileTab(kind.subtab);setView(kind.view);setQuery('');setMobileSearchOpen(false)}}/></div>
+      <header className="app-header"><button className="icon-btn mobile-menu-btn" aria-label={tr('Ouvrir le menu','Open menu')} onClick={()=>setMobileNav(true)}><Menu size={21}/></button><span className="mobile-header-brand"><img src="./assets/kavelyo-logo.png" alt=""/>Kavelyo</span><button className="icon-btn mobile-search-btn" aria-label={tr('Recherche globale','Global search')} aria-expanded={mobileSearchOpen} onClick={()=>{setMobileSearchOpen(value=>!value);setTimeout(()=>searchRef.current?.focus(),0)}}>{mobileSearchOpen?<X size={19}/>:<Search size={19}/>}</button><div className={`search${mobileSearchOpen?' mobile-search-open':''}`}><Search size={17}/><input ref={searchRef} type="search" aria-label={tr('Recherche globale','Global search')} placeholder={tr('Rechercher partout…','Search everywhere…')} value={query} onChange={e=>setQuery(e.target.value)}/><kbd aria-hidden="true">⌘ K</kbd></div>{syncState!=='idle'&&<span className={`sync-indicator ${syncState}`} role="status" aria-live="polite">{syncState==='saving'?<Clock3 size={14}/>:syncState==='saved'?<CheckCircle2 size={14}/>:<ShieldAlert size={14}/>}<span>{syncState==='saving'?tr('Enregistrement…','Saving…'):syncState==='saved'?tr('Enregistré','Saved'):tr('Échec de synchronisation','Sync failed')}</span></span>}<button className="icon-btn" aria-label={dark?tr('Activer le mode clair','Use light mode'):tr('Activer le mode sombre','Use dark mode')} title={dark?tr('Mode clair','Light mode'):tr('Mode sombre','Dark mode')} onClick={toggleTheme}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button><button className="icon-btn notification-trigger" aria-label={unreadNotifications?`${tr('Notifications','Notifications')}, ${unreadNotifications}`:tr('Notifications','Notifications')} aria-haspopup="true" aria-expanded={notificationOpen} title={tr('Notifications','Notifications')} onClick={()=>setNotificationOpen(value=>!value)}><Bell size={18}/>{unreadNotifications>0&&<span className="notification-badge">{unreadNotifications>9?'9+':unreadNotifications}</span>}</button>{permissions.createProject&&<button className="btn primary header-create" aria-label={tr('Créer un projet','Create a project')} title={tr('Créer un projet','Create a project')} onClick={()=>setModal('project')}><Plus size={17}/><span>{tr('Créer','Create')}</span></button>}{notificationOpen&&<NotificationCenter notifications={visibleNotifications} onRead={readNotification} onReadAll={readAllNotifications} onClose={()=>setNotificationOpen(false)}/>}</header>
+      <div className="global-search-host"><GlobalSearchResults query={query} onClose={()=>{setQuery('');setMobileSearchOpen(false)}} onSelect={(row,kind)=>{setActiveId(row.project_id);openProjectView(kind.view,kind.subtab);setQuery('');setMobileSearchOpen(false)}}/></div>
       <section id="main-content" tabIndex="-1" className={`content${active&&!['workspace','settings','admin'].includes(view)?' project-content':''}`} style={active?{'--project-color':active.theme_color||'#4f46e5'}:undefined}>
         {!online&&<div className="offline-banner" role="status"><Database size={16}/><span><b>{tr('Connexion interrompue','Connection interrupted')}</b> {tr('Les changements cloud reprendront après le retour du réseau.','Cloud changes will resume when the network is available.')}</span></div>}
-        <SubscriptionNotice workspace={workspace} onOpen={()=>setView('workspace')}/>
+        <SubscriptionNotice workspace={workspace} onOpen={()=>openProjectView('workspace')}/>
         {error&&<div className="app-error" role="alert"><span>{error}</span><button type="button" aria-label="Fermer le message d’erreur" onClick={()=>setError('')}>×</button></div>}
         {notice&&<div className="app-notice" role="status" aria-live="polite"><span>{notice}</span><button type="button" aria-label="Fermer le message" onClick={()=>setNotice('')}>×</button></div>}
-        <Suspense fallback={<ViewLoading/>}>
+        <Suspense fallback={<ViewLoading/>}><div key={`${activeId||'workspace'}:${view}`} className={`view-stage${viewPending?' is-pending':''}`} aria-busy={viewPending||undefined}>
         {booting ? <AppBootLoading/> : view==='admin'&&workspace?.is_platform_admin ? <><div className="page-title"><div><span className="eyebrow">KAVELYO OPERATIONS</span><h1>{tr('Administration SaaS','SaaS administration')}</h1><p>{tr('Supervisez les comptes, abonnements, formations, paiements et notifications.','Monitor accounts, subscriptions, training, payments and notifications.')}</p></div></div><AdminView plans={workspace.plans||[]} onLoad={api.admin.dashboard} onReadiness={api.admin.readiness} onMonitoring={api.admin.monitoring} onManageIncident={api.admin.manageIncident} onAudit={api.admin.audit} onPrivacyRequests={api.admin.privacyRequests} onManagePrivacyRequest={api.admin.managePrivacyRequest} onManage={api.admin.manageSubscription} onCreatePromotion={api.admin.createPromotionCode} onSetPromotionActive={api.admin.setPromotionCodeActive} onTrainingOverview={api.admin.trainingOverview} onCreateTrainingPartner={api.admin.createTrainingPartner} onCreateTrainingSession={api.admin.createTrainingSession} onAddTrainingLearners={api.admin.addTrainingLearners} onSetTrainingSessionStatus={api.admin.setTrainingSessionStatus} onUpdateChannel={api.admin.updateChannel}/></>
         : view==='workspace' ? <><div className="page-title"><div><span className="eyebrow">ORGANISATION</span><h1>{tr('Espace de travail','Workspace')}</h1><p>{tr('Gérez les membres, les rôles et les canaux de notification.','Manage members, roles and notification channels.')}</p></div></div><WorkspaceView data={workspace} canManage={permissions.manageWorkspace} canInvite={permissions.inviteMembers} onRename={renameWorkspace} onInvite={()=>{setInviteProject(null);setModal('invite-member')}} onRemove={removeMember} onUpdateRole={updateMemberRole} onUpdatePreferences={updateNotificationPreferences} onCheckout={startCheckout} onRedeemPromotion={redeemPromotionCode} onManualPayment={submitManualPayment} onReviewPayment={reviewManualPayment}/></>
         : view==='settings' ? <><div className="page-title"><div><span className="eyebrow">APPLICATION</span><h1>{tr('Paramètres','Settings')}</h1><p>{tr('Votre profil et la configuration de cette installation.','Your profile and this installation’s configuration.')}</p></div></div><SettingsView language={language} currentUser={currentUser} onUpdateProfile={updateProfile}/></>
@@ -365,9 +373,9 @@ export default function App() {
           <ProjectHeader active={active} view={view} agileTab={agileTab} members={visibleProjectMembers} canManage={Boolean(projectAccess?.can_manage)} canInvite={permissions.inviteMembers&&Boolean(projectAccess?.can_manage)} onNavigate={openProjectView} onAccess={()=>setModal('project-access')} onShare={()=>{setInviteProject(active);setModal('invite-member')}} onBranding={()=>setModal('branding')}/>
           {permissions.readOnly&&<div className="read-only-banner"><ShieldAlert size={15}/><span><b>{tr('Mode lecture seule','Read-only mode')}</b> {tr(`Votre rôle « ${currentUser?.role} » permet de consulter le projet sans le modifier.`,`Your role allows you to view this project without editing it.`)}</span></div>}
           {view!=='scrum'&&<div className="page-title compact-title"><div><span className="eyebrow">{active.code||tr('PROJET','PROJECT')}</span><h1>{view==='dashboard'?tr('Vue d’ensemble','Overview'):view==='activity'?tr('Activité du projet','Project activity'):visibleNav.find(n=>n[0]===view)?.[1]||tr('Paramètres','Settings')}</h1><p>{view==='dashboard'?tr('Les signaux essentiels pour prendre les bonnes décisions.','Essential signals for making informed decisions.'):view==='activity'?tr('Messages, notifications et historique des changements.','Messages, notifications and change history.'):active.name}</p></div>{permissions.editProject&&['tasks','risks','team','meetings'].includes(view)&&<button className="btn primary" onClick={()=>setModal(view)}><Plus size={17}/>{tr('Ajouter','Add')}</button>}</div>}
-          {view==='dashboard'&&<Dashboard active={active} entities={entities} stats={stats} setView={setView} setAgileTab={setAgileTab}/>}
-          {view==='impact'&&<ImpactCenter project={active} entities={entities} onCreate={addEntity} onDelete={removeEntity} onNavigate={target=>{if(target==='scrum')setAgileTab('backlog');setView(target)}}/>}
-          {view==='assistant'&&<ProjectAssistant project={active} entities={entities} advancedAvailable={advancedAssistant} onAnalyze={analyzeProject} onNavigate={target=>{if(target==='scrum')setAgileTab('backlog');setView(target)}}/>}
+          {view==='dashboard'&&<Dashboard active={active} entities={entities} stats={stats} setView={openProjectView} setAgileTab={setAgileTab}/>}
+          {view==='impact'&&<ImpactCenter project={active} entities={entities} onCreate={addEntity} onDelete={removeEntity} onNavigate={target=>openProjectView(target,target==='scrum'?'backlog':undefined)}/>}
+          {view==='assistant'&&<ProjectAssistant project={active} entities={entities} advancedAvailable={advancedAssistant} onAnalyze={analyzeProject} onNavigate={target=>openProjectView(target,target==='scrum'?'backlog':undefined)}/>}
           {view==='actions'&&<ActionTracker
             actions={entities.action_items} tasks={entities.tasks} risks={entities.risks} meetings={entities.meetings} decisions={entities.decisions}
             onCreate={data=>addEntity('action_items',data)} onUpdate={(id,data)=>updateEntity('action_items',id,data)} onDelete={id=>removeEntity('action_items',id)}/>
@@ -400,7 +408,7 @@ export default function App() {
           {view==='meetings'&&<Meetings rows={entities.meetings} tasks={entities.tasks} decisions={entities.decisions} actions={entities.action_items} query={deferredQuery} onDelete={id=>removeEntity('meetings',id)}/>}
           {view==='activity'&&<ActivityView project={active} comments={entities.comments} activities={entities.activities} members={workspace?.members||[]} currentUser={currentUser} onComment={data=>addEntity('comments',data)}/>}
         </>}
-        </Suspense>
+        </div></Suspense>
       </section>
     </main>
     {modal==='project'&&<Modal title={tr('Créer un projet','Create a project')} onClose={()=>setModal(null)}><ProjectForm customTemplates={customTemplates} onRemoveTemplate={removeProjectTemplate} onSubmit={createProject} onCancel={()=>setModal(null)}/></Modal>}
@@ -429,7 +437,7 @@ function ProjectHeader({active,view,agileTab,members,canManage,canInvite,onNavig
   const tabs=PROJECT_TABS.filter(([target])=>moduleAllowed(active.methodology,target))
   const primaryTabs=tabs.slice(0,10),secondaryTabs=tabs.slice(10)
   const secondaryActive=secondaryTabs.some(([target,subtab])=>view===target&&(!subtab||agileTab===subtab))
-  const tabButton=([target,subtab,label,Icon])=>{const selected=view===target&&(!subtab||agileTab===subtab);return <button key={`${target}-${subtab||''}`} className={selected?'active':''} onClick={()=>{onNavigate(target,subtab);setMoreOpen(false)}}><Icon size={15}/>{en?(labels[label]||label):label}</button>}
+  const tabButton=([target,subtab,label,Icon])=>{const selected=view===target&&(!subtab||agileTab===subtab);return <button key={`${target}-${subtab||''}`} className={selected?'active':''} onPointerEnter={()=>preloadView(target)} onFocus={()=>preloadView(target)} onClick={()=>{onNavigate(target,subtab);setMoreOpen(false)}}><Icon size={15}/>{en?(labels[label]||label):label}</button>}
   useEffect(()=>{
     if(!moreOpen)return undefined
     const close=event=>{if(!moreRef.current?.contains(event.target))setMoreOpen(false)}
@@ -514,7 +522,7 @@ function Dashboard({active,entities,stats,setView,setAgileTab}){
 function Kpi({icon:Icon,label,value,note,color,progress}){return <div className="kpi"><div className={`kpi-icon ${color}`}><Icon size={20}/></div><div className="kpi-top"><span>{label}</span><ArrowUpRight size={16}/></div><strong>{value}</strong><small>{note}</small>{progress!==undefined&&<div className="mini-progress"><i style={{width:`${progress}%`}}/></div>}</div>}
 function CardHead({title,action,onClick}){return <div className="card-head"><h3>{title}</h3>{action&&<button onClick={onClick}>{action}<ChevronRight size={15}/></button>}</div>}
 function EmptyRow({text}){return <div className="empty-row">{text}</div>}
-function ViewLoading(){const [language]=useLanguage(),en=language==='en';return <div className="view-loading" role="status" aria-live="polite"><span/><div><b>{en?'Opening workspace':'Ouverture de l’espace'}</b><small>{en?'Loading the required module…':'Chargement du module nécessaire…'}</small></div></div>}
+function ViewLoading(){const [language]=useLanguage(),en=language==='en';return <div className="view-skeleton" role="status" aria-live="polite" aria-label={en?'Loading section':'Chargement de la section'}><span className="sr-only">{en?'Loading section…':'Chargement de la section…'}</span><div className="view-skeleton-heading"><i/><span><b/><small/></span></div><div className="view-skeleton-kpis"><i/><i/><i/><i/></div><div className="view-skeleton-panel"><i/><i/><i/><i/><i/></div></div>}
 function AppBootLoading(){const [language]=useLanguage(),en=language==='en';return <div className="app-boot-loading" role="status" aria-live="polite"><div className="boot-heading"><span/><div><b>{en?'Preparing your workspace':'Préparation de votre espace'}</b><small>{en?'Synchronizing projects and indicators…':'Synchronisation des projets et indicateurs…'}</small></div></div><div className="boot-kpis"><i/><i/><i/><i/></div><div className="boot-panels"><i/><i/><i/></div></div>}
 
 function Charter({project,onSave}){

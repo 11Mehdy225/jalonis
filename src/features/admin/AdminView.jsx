@@ -37,6 +37,7 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
   const createPromotion=async values=>{setBusy('promotion:create');setError('');try{await onCreatePromotion(values);await load()}catch(reason){setError(reason.message||'Impossible de créer ce code.');setBusy('');throw reason}}
   const togglePromotion=async row=>{setBusy(`promotion:${row.id}`);setError('');try{await onSetPromotionActive({p_code_id:row.id,p_active:!row.active});await load()}catch(reason){setError(reason.message||'Impossible de modifier ce code.');setBusy('')}}
   const trainingAction=async(type,callback,payload)=>{setBusy(`training:${type}`);setError('');try{await callback(payload);await load();return true}catch(reason){setError(reason.message||'Action impossible sur cette formation.');setBusy('');return false}}
+  if(!data&&!error)return <AdminConsoleSkeleton/>
   if(!data){
     const securityRequired=/Administrateur Kavelyo requis/i.test(error)
     return <section className={`card admin-loading${error?' failed':''}`}>{securityRequired?<ShieldCheck/>:<RefreshCw className={busy?'spin':''}/>}<b>{securityRequired?'Protection administrateur à confirmer':error?'Console momentanément indisponible':'Chargement de la console Kavelyo…'}</b>{error&&<p>{securityRequired?'Votre compte est bien administrateur. La console exige une session avec double authentification. Ouvrez Paramètres, activez ou confirmez cette protection, puis réessayez.':error}</p>}{error&&<div className="admin-loading-actions"><button className="btn primary" onClick={()=>window.location.reload()}><RefreshCw size={16}/>Recharger et confirmer</button><button className="btn ghost" onClick={load}>Réessayer</button></div>}</section>
@@ -68,6 +69,8 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
     {(data.recent_failures||[]).length>0&&<section className="card admin-failures"><h3>Paiements échoués récents</h3>{data.recent_failures.map(row=><div key={row.id}><span><b>{row.plan_code}</b><small>{row.provider} · {shortDate(row.created_at)}</small></span><strong>{money(row.amount,row.currency)}</strong><em>Échec</em></div>)}</section>}
   </div>
 }
+
+function AdminConsoleSkeleton(){return <div className="admin-console-skeleton" role="status" aria-label="Chargement de la console"><span className="sr-only">Chargement de la console…</span><section className="admin-metrics">{Array.from({length:8},(_,index)=><article className="card skeleton-card" key={index}><i/><span><small/><b/><em/></span></article>)}</section><section className="card skeleton-wide"><header><i/><span><b/><small/></span></header><div>{Array.from({length:4},(_,index)=><i key={index}/>)}</div></section></div>}
 
 function ReadinessPanel({data}){
   const summary=data.summary||{},requiredComplete=summary.required_ready===summary.required_total

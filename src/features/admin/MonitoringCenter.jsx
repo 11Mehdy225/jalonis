@@ -13,7 +13,7 @@ export default function MonitoringCenter({onLoad,onManageIncident}){
   return <section className="card monitoring-center"><header><div><Gauge size={20}/><span><h3>Centre de supervision</h3><p>Activité, santé technique, sécurité et incidents de Kavelyo.</p></span></div><button className="btn ghost" onClick={load} disabled={busy}><RefreshCw size={14} className={busy?'spin':''}/>Actualiser</button></header>
     {error&&<div className="app-error">{error}</div>}
     <nav>{[['overview','Vue générale'],['activity','Activité'],['security','Sécurité'],['backups','Sauvegardes'],['incidents','Incidents']].map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}{id==='incidents'&&data?.incidents?.filter(row=>!['resolved','ignored'].includes(row.status)).length>0&&<em>{data.incidents.filter(row=>!['resolved','ignored'].includes(row.status)).length}</em>}</button>)}</nav>
-    {!data?<div className="monitor-loading"><RefreshCw className="spin"/>Chargement de la supervision…</div>:<>
+    {!data?<MonitoringSkeleton/>:<>
       {tab==='overview'&&<Overview data={data}/>}
       {tab==='activity'&&<Traffic data={data}/>}
       {tab==='security'&&<Security data={data}/>}
@@ -22,6 +22,7 @@ export default function MonitoringCenter({onLoad,onManageIncident}){
     </>}
   </section>
 }
+function MonitoringSkeleton(){return <div className="monitoring-skeleton" role="status" aria-label="Chargement de la supervision"><span className="sr-only">Chargement de la supervision…</span><div>{Array.from({length:5},(_,index)=><i key={index}/>)}</div><section>{Array.from({length:4},(_,index)=><i key={index}/>)}</section></div>}
 
 function Overview({data}){const m=data.metrics||{};return <div className="monitor-body"><div className="monitor-kpis"><Kpi icon={CircleUserRound} label="Actifs 24 h" value={m.active_24h}/><Kpi icon={Users} label="Actifs 7 jours" value={m.active_7d}/><Kpi icon={Route} label="Pages vues 7 jours" value={m.page_views_7d}/><Kpi icon={AlertTriangle} label="Erreurs 24 h" value={m.errors_24h} alert={m.errors_24h>0}/><Kpi icon={ShieldAlert} label="Sécurité 24 h" value={m.security_24h} alert={m.security_24h>0}/></div><div className="service-grid">{data.services.map(service=><article key={service.id}><i className={service.status}>{service.status==='operational'?<CheckCircle2/>:<AlertTriangle/>}</i><span><b>{service.label}</b><small>{service.detail}</small></span><em>{service.status==='operational'?'Opérationnel':'Dégradé'}</em></article>)}</div></div>}
 function Traffic({data}){const m=data.metrics||{};return <div className="monitor-body monitor-two"><section><h4>Utilisation de la plateforme</h4><div className="traffic-totals"><Kpi icon={CircleUserRound} label="Comptes" value={m.accounts}/><Kpi icon={Server} label="Espaces" value={m.workspaces}/><Kpi icon={Activity} label="Projets" value={m.projects}/></div></section><section><h4>Écrans les plus consultés</h4><div className="route-list">{data.top_routes.map((row,index)=><article key={row.route}><i>{index+1}</i><span>{row.route}</span><b>{row.count}</b></article>)}{!data.top_routes.length&&<p>Aucune navigation enregistrée pour le moment.</p>}</div></section></div>}
