@@ -10,7 +10,8 @@ const unwrap = ({ data, error }) => {
 }
 
 const optional = (request, fallback=[]) => request.then(({data,error}) => error ? fallback : (data ?? fallback))
-const projectPayload=data=>{const next={...data};for(const key of ['start_date','end_date'])if(key in next)next[key]=next[key]||null;if('budget' in next)next.budget=next.budget===''||next.budget==null?0:Number(next.budget);return next}
+const PROJECT_FIELDS=new Set(['name','code','description','sponsor','manager','objective','success_criteria','start_date','end_date','budget','status','health','methodology','product_goal','definition_done','theme_color','logo_path','currency','access_mode'])
+const projectPayload=data=>{const next=Object.fromEntries(Object.entries(data||{}).filter(([key,value])=>PROJECT_FIELDS.has(key)&&value!==undefined));for(const key of ['start_date','end_date'])if(key in next)next[key]=next[key]||null;if('budget' in next)next.budget=next.budget===''||next.budget==null?0:Number(next.budget);return next}
 const MiB=1024*1024
 const imageRules={maxBytes:8*MiB,extensions:['png','jpg','jpeg','webp','gif'],mimeTypes:['image/png','image/jpeg','image/webp','image/gif']}
 const documentRules={maxBytes:25*MiB,extensions:['pdf','doc','docx','xls','xlsx','ppt','pptx','csv','png','jpg','jpeg','webp'],mimeTypes:['application/pdf','application/msword','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.ms-excel','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/vnd.ms-powerpoint','application/vnd.openxmlformats-officedocument.presentationml.presentation','text/csv','text/plain','image/png','image/jpeg','image/webp']}
