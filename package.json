@@ -26,6 +26,7 @@
     "test:collaboration": "node scripts/check-collaboration.mjs",
     "test:collaboration:live": "KAVELYO_ALLOW_LIVE_TEST=1 node scripts/check-live-collaboration.mjs",
     "test:billing": "node scripts/check-jeko-billing.mjs",
+    "test:refunds": "node scripts/check-refund-preparation.mjs",
     "test:subscription": "node scripts/check-subscription-access.mjs",
     "test:commercial": "node scripts/check-commercial-readiness.mjs",
     "test:security": "node scripts/check-security.mjs",
@@ -43,7 +44,7 @@
     "test:jira": "node scripts/check-jira-import.mjs",
     "test:release": "node scripts/check-release-readiness.mjs",
     "test:motion": "node scripts/check-motion-system.mjs",
-    "test": "npm run test:permissions && npm run test:project-access && npm run test:isolation && npm run test:collaboration && npm run test:billing && npm run test:subscription && npm run test:commercial && npm run test:security && npm run test:impact && npm run test:scrum-events && npm run test:observability && npm run test:backups && npm run test:operations && npm run test:project-deletion && npm run test:productivity && npm run test:productivity-suite && npm run test:language && npm run test:onboarding && npm run test:jira && npm run test:motion && npm run test:release && npm run supabase:check"
+    "test": "npm run test:permissions && npm run test:project-access && npm run test:isolation && npm run test:collaboration && npm run test:billing && npm run test:refunds && npm run test:subscription && npm run test:commercial && npm run test:security && npm run test:impact && npm run test:scrum-events && npm run test:observability && npm run test:backups && npm run test:operations && npm run test:project-deletion && npm run test:productivity && npm run test:productivity-suite && npm run test:language && npm run test:onboarding && npm run test:jira && npm run test:motion && npm run test:release && npm run supabase:check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.1",

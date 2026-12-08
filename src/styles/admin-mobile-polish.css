@@ -1,0 +1,307 @@
+/* Final admin overrides: mobile density and consistent dark surfaces. */
+.app-shell:not(.dark),
+.app-shell:not(.dark) > main,
+.app-shell:not(.dark) .content {
+  background: #f5f7fb;
+  color: #20283a;
+  color-scheme: light;
+}
+
+.app-shell:not(.dark) > main > header,
+.app-shell:not(.dark) .project-context,
+.app-shell:not(.dark) :is(.card, .kpi, .table-card, .modal) {
+  background: #fff;
+}
+
+.app-shell.dark {
+  color-scheme: dark;
+}
+
+.admin-workspaces {
+  container-type: inline-size;
+}
+
+.admin-workspace-list > article {
+  grid-template-columns:
+    minmax(260px, 1.2fr)
+    minmax(340px, 1fr)
+    minmax(190px, .58fr)
+    minmax(310px, .82fr);
+  min-width: 0;
+}
+
+.admin-workspace-list > article > * {
+  min-width: 0;
+}
+
+.admin-subscription-state small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-row-actions {
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.admin-row-actions button {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.app-shell.dark .admin-workspace-list > article {
+  border-color: #343947;
+}
+
+.app-shell.dark .admin-row-actions button {
+  border-color: #424856;
+  background: #252a34;
+  color: #dce1eb;
+}
+
+.app-shell.dark .admin-row-actions .suspend { color: #ff9c94; }
+.app-shell.dark .admin-row-actions .resume { color: #75d5bd; }
+
+@container (max-width: 1450px) {
+  .admin-workspace-list > article {
+    grid-template-columns: minmax(260px, 1fr) minmax(340px, 1.15fr);
+    gap: 14px 24px;
+  }
+
+  .admin-subscription-state {
+    grid-column: 1;
+  }
+
+  .admin-row-actions {
+    grid-column: 2;
+    justify-content: flex-end;
+  }
+}
+
+.app-shell.dark .training-form,
+.app-shell.dark .training-learner-form,
+.app-shell.dark .admin-promotions > form {
+  border-color: #3a4050;
+  background: #20252f;
+}
+
+.app-shell.dark .training-form input,
+.app-shell.dark .training-form select,
+.app-shell.dark .training-learner-form input,
+.app-shell.dark .training-learner-form select,
+.app-shell.dark .training-learner-form textarea,
+.app-shell.dark .admin-promotions form input,
+.app-shell.dark .admin-promotions form select,
+.app-shell.dark .admin-workspaces > header input,
+.app-shell.dark .admin-plan-fields input,
+.app-shell.dark .admin-plan-fields select,
+.app-shell.dark .training-session-list select {
+  border-color: #444a59;
+  background: #171b24;
+  color: #edf0f7;
+  color-scheme: dark;
+}
+
+.app-shell.dark .training-form input::placeholder,
+.app-shell.dark .training-learner-form textarea::placeholder,
+.app-shell.dark .admin-promotions form input::placeholder,
+.app-shell.dark .admin-workspaces > header input::placeholder {
+  color: #747c8d;
+}
+
+.app-shell.dark .training-empty,
+.app-shell.dark .promotion-empty {
+  border-color: #3a4050;
+  background: #1c212b;
+  color: #929aaa;
+}
+
+.app-shell.dark .training-summary > span {
+  border: 1px solid #3a4050;
+  background: #252a35;
+}
+
+.app-shell.dark .training-summary b {
+  color: #9b94ff;
+}
+
+.app-shell.dark .training-form button:disabled,
+.app-shell.dark .admin-promotions form button:disabled,
+.app-shell.dark .refund-decision-panel button:disabled,
+.app-shell.dark .refund-notification-grid button:disabled {
+  border-color: #3c4250;
+  background: #2b303b;
+  color: #777f90;
+  box-shadow: none;
+  opacity: 1;
+}
+
+@media (max-width: 700px) {
+  .admin-page { gap: 12px; }
+
+  .admin-workspace-list > article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-subscription-state,
+  .admin-row-actions {
+    grid-column: 1;
+  }
+  .admin-row-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+  .admin-row-actions button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .admin-refunds .refund-head {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    gap: 12px;
+    padding: 18px 16px;
+  }
+  .admin-refunds .refund-head > i { grid-row: 1; }
+  .admin-refunds .refund-head > div { grid-column: 2; }
+  .admin-refunds .refund-head > em {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin: 2px 0 0;
+  }
+  .admin-refunds .refund-head h3 { font-size: 18px; }
+
+  .admin-refunds .refund-workflow {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 14px 16px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+  .admin-refunds .refund-workflow::-webkit-scrollbar { display: none; }
+  .admin-refunds .refund-workflow span {
+    min-width: max-content;
+    padding: 8px 11px;
+    border-radius: 10px !important;
+    scroll-snap-align: start;
+  }
+  .admin-refunds .refund-workflow > b { display: none; }
+
+  .admin-refunds .refund-effect-guide {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+  .admin-refunds .refund-effect-guide article {
+    min-height: 0;
+    padding: 12px;
+  }
+
+  .admin-refunds .admin-refund-row {
+    gap: 14px;
+    margin: 14px 16px 0;
+    padding: 15px;
+  }
+  .admin-refunds .admin-refund-row > div {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    width: 100%;
+  }
+  .admin-refunds .admin-refund-row > div button {
+    width: 100%;
+    min-height: 42px;
+    white-space: normal;
+  }
+
+  .admin-refunds .refund-decision-panel {
+    margin: 12px 16px 0;
+    border-radius: 14px;
+  }
+  .admin-refunds .refund-decision-panel > header {
+    align-items: flex-start;
+    padding: 15px;
+  }
+  .admin-refunds .refund-form-grid { gap: 13px; padding: 16px; }
+  .admin-refunds .refund-decision-panel > footer {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 14px 16px;
+  }
+  .admin-refunds .refund-decision-panel > footer button {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+
+  .admin-refunds .refund-admin-timeline {
+    margin: 12px 16px;
+    padding: 16px;
+  }
+  .admin-refunds .refund-timeline {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(92px, 1fr));
+    gap: 8px;
+    padding-bottom: 6px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  .admin-refunds .refund-timeline span {
+    min-width: 92px;
+    flex-direction: column;
+    text-align: center;
+  }
+  .admin-refunds .refund-timeline::before { display: none; }
+  .admin-refunds .refund-notification-grid { grid-template-columns: 1fr; }
+
+  .admin-refunds .refund-provider-contract,
+  .admin-refunds .refund-admin-cancellation {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    margin: 12px 16px;
+  }
+  .admin-refunds .refund-provider-contract em,
+  .admin-refunds .refund-admin-cancellation button {
+    grid-column: 2;
+    justify-self: start;
+    margin: 8px 0 0;
+  }
+
+  .training-panel { padding: 12px; }
+  .admin-training > header {
+    align-items: flex-start;
+    padding: 16px;
+  }
+  .training-summary {
+    width: 100%;
+    gap: 7px;
+  }
+  .training-summary > span {
+    min-width: 0;
+    flex: 1 1 0;
+    padding: 9px 6px;
+  }
+  .training-form,
+  .training-learner-form,
+  .admin-promotions > form {
+    gap: 12px;
+    padding: 14px;
+  }
+  .training-form input,
+  .training-form select,
+  .training-learner-form input,
+  .training-learner-form select,
+  .admin-promotions form input,
+  .admin-promotions form select {
+    min-height: 44px;
+  }
+  .training-form button,
+  .admin-promotions form button {
+    min-height: 44px;
+  }
+}

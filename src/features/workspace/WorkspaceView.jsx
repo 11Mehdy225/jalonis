@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { BadgeCheck, BellRing, Building2, CalendarClock, Check, CircleCheck, Clock3, Gauge, Landmark, Mail, MessageCircle, ReceiptText, ShieldCheck, TicketPercent, Trash2, UserPlus, Users, XCircle } from 'lucide-react'
+import { CustomerRefundPreparation } from '../billing/RefundPreparation'
 
 const ROLES = ['Administrateur', 'Chef de projet', 'Scrum Master', 'Product Owner', 'Membre', 'Observateur', 'Fournisseur externe']
 const PREFERENCE_DEFAULTS = { phone: '', notify_in_app: true, notify_email: true, notify_whatsapp: false, notify_assignments: true, notify_status_changes: true, notify_comments: true, daily_digest: true, quiet_start: '20:00', quiet_end: '07:00' }
@@ -27,6 +28,7 @@ export default function WorkspaceView({ data, canManage=false, canInvite=false, 
       <div className="workspace-kpis"><span><b>{data.members.length}</b>Membres</span><span><b>{active}</b>Actifs</span><span><b>{pending}</b>Invitations</span><span><b>{data.workspace.subscription_plan || 'Découverte'}</b>{data.workspace.subscription_status || 'Local'}</span></div>
     </section>
     <SubscriptionOverview data={data} canManage={canManage} onCheckout={onCheckout} onRedeemPromotion={onRedeemPromotion} onManualPayment={onManualPayment}/>
+    <CustomerRefundPreparation transactions={data.billing_transactions||[]} requests={data.refund_requests||[]} subscription={data.subscription||{}} canManage={canManage}/>
     {data.is_platform_admin&&<ManualPaymentAdmin rows={data.platform_payment_requests||[]} onReview={onReviewPayment}/>}
     <section className="card members-card">
       <div className="members-head"><div><h3>Membres et accès</h3><p>Invitez les personnes qui pourront participer aux projets de cet espace.</p></div>{canInvite&&<button className="btn primary" onClick={onInvite}><UserPlus size={16}/>Inviter un membre</button>}</div>

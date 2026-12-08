@@ -1,0 +1,184 @@
+/* Financial operations workspace — visual refinement only. */
+.admin-refunds {
+  border: 1px solid #e4e7f0 !important;
+  border-radius: 20px !important;
+  background: #fff;
+  box-shadow: 0 18px 55px rgba(23, 31, 56, 0.07);
+}
+
+.admin-refunds .refund-head {
+  min-height: 76px;
+  padding: 24px 26px;
+  background: linear-gradient(135deg, #fbfaff 0%, #fff 58%);
+}
+
+.admin-refunds .refund-head > i {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: linear-gradient(135deg, #ebe9ff, #f6f5ff);
+  box-shadow: inset 0 0 0 1px #e0dcff;
+}
+
+.admin-refunds .refund-head h3 { font-size: 20px; letter-spacing: -0.25px; }
+.admin-refunds .refund-head p { max-width: 720px; margin-top: 3px; font-size: 12.5px; line-height: 1.55; }
+.admin-refunds .refund-head > em { padding: 8px 11px; border: 1px solid #ddd9ff; background: #f7f5ff; }
+
+.admin-refunds .refund-workflow { gap: 0; padding: 20px 26px; background: #f8f9fc; }
+.admin-refunds .refund-workflow span {
+  justify-content: center;
+  min-width: 135px;
+  padding: 9px 12px;
+  border: 1px solid #e4e7ef;
+  background: #fff;
+}
+.admin-refunds .refund-workflow span:first-child { border-radius: 11px 0 0 11px; }
+.admin-refunds .refund-workflow span:last-child { border-radius: 0 11px 11px 0; }
+.admin-refunds .refund-workflow > b {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 42px;
+  border-block: 1px solid #e4e7ef;
+  background: #fff;
+}
+
+.admin-refunds .refund-effect-guide { gap: 12px; padding: 20px 26px; background: #fcfcfe; }
+.admin-refunds .refund-effect-guide article {
+  min-height: 60px;
+  padding: 14px;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 5px 18px rgba(29, 38, 65, 0.035);
+}
+.admin-refunds .refund-effect-guide b { font-size: 11.5px; }
+.admin-refunds .refund-effect-guide small { font-size: 10.5px; line-height: 1.55; }
+
+.admin-refunds .admin-refund-row {
+  margin: 20px 26px 0;
+  padding: 17px 18px;
+  border: 1px solid #e1e4ed !important;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 8px 25px rgba(30, 39, 68, 0.05);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
+.admin-refunds .admin-refund-row:hover {
+  border-color: #cfcaf8 !important;
+  box-shadow: 0 11px 30px rgba(62, 54, 165, 0.09);
+  transform: translateY(-1px);
+}
+.admin-refunds .admin-refund-row.selected {
+  border-color: #8c83ef !important;
+  background: #fbfaff;
+  box-shadow: 0 0 0 3px rgba(108, 98, 226, 0.09), 0 12px 32px rgba(62, 54, 165, 0.1);
+}
+.admin-refunds .admin-refund-row > span { gap: 6px; min-width: 0; }
+.admin-refunds .admin-refund-row b { color: #20283a; font-size: 13px; }
+.admin-refunds .admin-refund-row small { font-size: 11px; line-height: 1.45; }
+.admin-refunds .admin-refund-row button { height: 38px; padding: 0 13px; border-radius: 10px; }
+.admin-refunds .admin-refund-row button:first-child {
+  border-color: #655ee2;
+  background: #655ee2;
+  color: #fff;
+  box-shadow: 0 7px 17px rgba(101, 94, 226, 0.2);
+}
+.admin-refunds .admin-refund-row button:disabled {
+  border-color: #e6e8ef;
+  background: #f6f7f9;
+  color: #9ba1ae;
+  opacity: 1;
+  box-shadow: none;
+}
+
+.admin-refunds .refund-decision-panel {
+  margin: 14px 26px 0;
+  border-radius: 16px;
+  background: #fbfaff;
+  box-shadow: 0 12px 34px rgba(68, 58, 175, 0.08);
+}
+.admin-refunds .refund-decision-panel > header { padding: 17px 19px; background: linear-gradient(135deg, #f4f2ff, #fbfaff); }
+.admin-refunds .refund-decision-panel > header b { font-size: 13px; }
+.admin-refunds .refund-form-grid { gap: 15px; padding: 20px; }
+.admin-refunds .refund-form-grid label { gap: 8px; font-size: 11.5px; }
+.admin-refunds .refund-form-grid input,
+.admin-refunds .refund-form-grid select { height: 44px; border-radius: 11px; }
+.admin-refunds .refund-form-grid textarea { min-height: 82px; border-radius: 11px; }
+.admin-refunds .refund-form-grid :disabled { background: #f1f2f6; color: #959cad; opacity: 1; }
+.admin-refunds .refund-decision-check { margin: 0 20px 18px; border-color: #cfe7df; background: #f2faf7; color: #20755f; }
+.admin-refunds .refund-decision-check small { color: #58766e; }
+.admin-refunds .refund-decision-panel > footer { padding: 15px 20px; background: #f8f7ff; }
+.admin-refunds .refund-decision-panel > footer button:disabled { background: #f0f0f5; color: #9ba0ae; opacity: 1; }
+
+.admin-refunds .refund-admin-timeline { margin: 14px 26px; padding: 18px 20px; border-radius: 15px; background: #fff; }
+.admin-refunds .refund-timeline { position: relative; gap: 10px; margin-top: 16px; }
+.admin-refunds .refund-timeline::before {
+  content: "";
+  position: absolute;
+  top: 11px;
+  right: 7%;
+  left: 7%;
+  height: 1px;
+  background: #e2e5ec;
+}
+.admin-refunds .refund-timeline span { position: relative; z-index: 1; flex-direction: column; text-align: center; font-size: 9.5px; }
+.admin-refunds .refund-timeline i { width: 24px; height: 24px; border: 3px solid #fff; }
+.admin-refunds .refund-notification-grid { gap: 12px; margin-top: 18px; }
+.admin-refunds .refund-notification-grid > span { padding: 13px; border: 1px solid #e8eaf0; border-radius: 11px; background: #fafbfc; }
+
+.admin-refunds .refund-provider-contract,
+.admin-refunds .refund-admin-cancellation { margin: 14px 26px; padding: 15px 17px; border-radius: 13px; background: #fafbfc; }
+.admin-refunds .refund-provider-contract { border-color: #dedaff; background: #f8f7ff; }
+.admin-refunds .refund-provider-contract em { padding: 7px 10px; }
+.admin-refunds .admin-refund-footer { margin-top: 18px; padding: 15px 20px; background: #f5f6f9; }
+
+.app-shell.dark .admin-refunds { border-color: #343947 !important; background: #171b24; box-shadow: 0 18px 55px rgba(0, 0, 0, 0.24); }
+.app-shell.dark .admin-refunds .refund-head { border-color: #343947; background: linear-gradient(135deg, #202332, #191d27 64%); }
+.app-shell.dark .admin-refunds .refund-head h3,
+.app-shell.dark .admin-refunds .admin-refund-row b { color: #f3f5f9; }
+.app-shell.dark .admin-refunds .refund-workflow,
+.app-shell.dark .admin-refunds .refund-effect-guide { border-color: #343947; background: #1b1f29; }
+.app-shell.dark .admin-refunds .refund-workflow span,
+.app-shell.dark .admin-refunds .refund-workflow > b { border-color: #363b49; background: #232833; color: #c7cbd5; }
+.app-shell.dark .admin-refunds .refund-effect-guide article { border-color: #363b49; background: #212630; box-shadow: none; }
+.app-shell.dark .admin-refunds .admin-refund-row { border-color: #3a3f4e !important; background: #20252f; box-shadow: 0 8px 25px rgba(0, 0, 0, 0.14); }
+.app-shell.dark .admin-refunds .admin-refund-row:hover { border-color: #6c65c6 !important; }
+.app-shell.dark .admin-refunds .admin-refund-row.selected { border-color: #7e76e8 !important; background: #252837; box-shadow: 0 0 0 3px rgba(126, 118, 232, 0.12); }
+.app-shell.dark .admin-refunds .admin-refund-row button:disabled { border-color: #3b404d; background: #292e38; color: #7f8695; }
+.app-shell.dark .admin-refunds .refund-decision-panel { border-color: #45425f; background: #202431; }
+.app-shell.dark .admin-refunds .refund-decision-panel > header { border-color: #45425f; background: linear-gradient(135deg, #29273b, #222634); }
+.app-shell.dark .admin-refunds .refund-decision-panel > footer { border-color: #45425f; background: #1e222d; }
+.app-shell.dark .admin-refunds .refund-form-grid :disabled { background: #1b1f28; color: #777f8f; }
+.app-shell.dark .admin-refunds .refund-decision-check { border-color: #31584e; background: #1e332f; color: #72cdb5; }
+.app-shell.dark .admin-refunds .refund-decision-check small { color: #92b9ae; }
+.app-shell.dark .admin-refunds .refund-admin-timeline { border-color: #363b49; background: #20252f; }
+.app-shell.dark .admin-refunds .refund-timeline i { border-color: #20252f; }
+.app-shell.dark .admin-refunds .refund-timeline::before { background: #3a3f4e; }
+.app-shell.dark .admin-refunds .refund-notification-grid > span,
+.app-shell.dark .admin-refunds .refund-provider-contract,
+.app-shell.dark .admin-refunds .refund-admin-cancellation { border-color: #393e4c; background: #242a34; }
+.app-shell.dark .admin-refunds .refund-provider-contract { border-color: #45425f; background: #252638; }
+.app-shell.dark .admin-refunds .admin-refund-footer { background: #1c2029; color: #8f97a7; }
+
+@media (max-width: 980px) {
+  .admin-refunds .refund-workflow { justify-content: flex-start; overflow-x: auto; }
+  .admin-refunds .refund-workflow span { min-width: 125px; }
+  .admin-refunds .admin-refund-row { align-items: flex-start; flex-direction: column; }
+  .admin-refunds .admin-refund-row > div { width: 100%; flex-wrap: wrap; }
+}
+
+@media (max-width: 780px) {
+  .admin-refunds { border-radius: 14px !important; }
+  .admin-refunds .refund-head { padding: 19px; }
+  .admin-refunds .refund-head > em { margin-left: 0; }
+  .admin-refunds .refund-effect-guide { padding: 16px; }
+  .admin-refunds .admin-refund-row,
+  .admin-refunds .refund-decision-panel,
+  .admin-refunds .refund-admin-timeline,
+  .admin-refunds .refund-provider-contract,
+  .admin-refunds .refund-admin-cancellation { margin-right: 16px; margin-left: 16px; }
+  .admin-refunds .admin-refund-row > div button { flex: 1; }
+  .admin-refunds .refund-decision-panel > footer { display: grid; }
+  .admin-refunds .refund-decision-panel > footer button { justify-content: center; }
+  .admin-refunds .refund-timeline::before { display: none; }
+}

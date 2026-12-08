@@ -89,7 +89,7 @@ async function selectWorkspace(id){
 async function workspaceState() {
   const id = await workspaceId()
   const user=await currentUser()
-  const [workspace, memberships, invitations, subscription, plans, projectCount, projectCreationCount, billingTransactions, paymentMethods, manualPrices, manualRequests, platformAdmin, onlineProvider, providerPrices] = await Promise.all([
+  const [workspace, memberships, invitations, subscription, plans, projectCount, projectCreationCount, billingTransactions, refundRequests, refundMessages, cancellationRequests, paymentMethods, manualPrices, manualRequests, platformAdmin, onlineProvider, providerPrices] = await Promise.all([
     supabase.from('workspaces').select('*').eq('id', id).single().then(unwrap),
     supabase.from('workspace_members').select('*').eq('workspace_id', id).order('created_at').then(unwrap),
     supabase.from('workspace_invitations').select('*').eq('workspace_id', id).eq('status', 'En attente').gt('expires_at',new Date().toISOString()).order('created_at').then(unwrap),
@@ -98,6 +98,9 @@ async function workspaceState() {
     supabase.from('projects').select('id',{count:'exact',head:true}).eq('workspace_id',id).then(({count,error})=>{if(error)throw error;return count||0}),
     optional(supabase.from('workspace_project_creations').select('id',{count:'exact',head:true}).eq('workspace_id',id).then(result=>({...result,data:result.count||0})),0),
     supabase.from('billing_transactions').select('*').eq('workspace_id',id).order('created_at',{ascending:false}).limit(8).then(unwrap),
+    optional(supabase.from('refund_requests').select('*').eq('workspace_id',id).order('created_at',{ascending:false}).limit(20)),
+    optional(supabase.from('refund_customer_messages').select('*').eq('workspace_id',id).order('created_at',{ascending:false}).limit(100)),
+    optional(supabase.from('subscription_cancellation_requests').select('*').eq('workspace_id',id).order('created_at',{ascending:false}).limit(20)),
     optional(supabase.from('manual_payment_methods').select('*').eq('active',true).order('sort_order')),
     optional(supabase.from('manual_plan_prices').select('*').eq('active',true)),
     optional(supabase.from('manual_payment_requests').select('*,manual_payment_methods(name,channel),plan_catalog(name)').eq('workspace_id',id).order('created_at',{ascending:false}).limit(8)),
@@ -132,7 +135,8 @@ async function workspaceState() {
       optional(supabase.from('platform_alerts').select('*').eq('recipient_id',user.id).order('created_at',{ascending:false}).limit(50)),
     ])
   }
-  return { workspace, subscription, plans, billing_transactions: billingTransactions, billing_available: true, automatic_billing_available: Boolean(onlineProvider), billing_provider: onlineProvider, provider_plan_prices: providerPrices.filter(price=>price.provider===onlineProvider?.provider), manual_payment_methods: paymentMethods, manual_plan_prices: manualPrices, manual_payment_requests: manualRequests, is_platform_admin: Boolean(platformAdmin), platform_payment_requests: platformRequests, platform_alerts: platformAlerts, usage: { projects: projectCount, project_creations: Math.max(projectCount,Number(projectCreationCount||0)) }, members, current_user: members.find(member => member.id === user.id) || null }
+  const refundRows=refundRequests.map(request=>({...request,customer_message:refundMessages.find(message=>message.refund_request_id===request.id)?.body||null}))
+  return { workspace, subscription, plans, billing_transactions: billingTransactions, refund_requests: refundRows, cancellation_requests: cancellationRequests, billing_available: true, automatic_billing_available: Boolean(onlineProvider), billing_provider: onlineProvider, provider_plan_prices: providerPrices.filter(price=>price.provider===onlineProvider?.provider), manual_payment_methods: paymentMethods, manual_plan_prices: manualPrices, manual_payment_requests: manualRequests, is_platform_admin: Boolean(platformAdmin), platform_payment_requests: platformRequests, platform_alerts: platformAlerts, usage: { projects: projectCount, project_creations: Math.max(projectCount,Number(projectCreationCount||0)) }, members, current_user: members.find(member => member.id === user.id) || null }
 }
 
 async function listProjects() {
@@ -194,6 +198,9 @@ export const cloudApi = {
     readAlert: async id => unwrap(await supabase.from('platform_alerts').update({is_read:true}).eq('id',id).select().single()),
     privacyRequests: async () => unwrap(await supabase.from('privacy_requests').select('*').order('requested_at',{ascending:false}).limit(250)),
     managePrivacyRequest: async payload => {const {data,error}=await supabase.functions.invoke('privacy-operations',{body:payload});if(error){let message=error.message;try{message=(await error.context?.json())?.error||message}catch{}throw new Error(message)}return data},
+    refunds: async () => optional(supabase.from('refund_requests').select('*,workspaces(name),billing_transactions(tx_ref,provider,amount,currency,paid_at)').order('created_at',{ascending:false}).limit(250)),
+    reviewRefund: async data => unwrap(await supabase.rpc('platform_admin_review_refund',data)),
+    reviewCancellation: async data => unwrap(await supabase.rpc('platform_admin_review_cancellation',data)),
     manageSubscription: async data => unwrap(await supabase.rpc('platform_admin_manage_subscription',data)),
     createPromotionCode: async data => unwrap(await supabase.rpc('platform_admin_create_promotion_code',data)),
     setPromotionCodeActive: async data => unwrap(await supabase.rpc('platform_admin_set_promotion_code_active',data)),
@@ -222,6 +229,9 @@ export const cloudApi = {
     },
   },
   billing: {
+    submitRefundRequest: async data => unwrap(await supabase.rpc('submit_refund_request',data)),
+    submitCancellationRequest: async data => unwrap(await supabase.rpc('submit_subscription_cancellation_request',data)),
+    withdrawCancellationRequest: async id => unwrap(await supabase.rpc('withdraw_subscription_cancellation_request',{p_cancellation_request_id:id})),
     redeemPromotionCode: async code => {
       const id=await workspaceId()
       const result=unwrap(await supabase.rpc('redeem_promotion_code',{p_workspace_id:id,p_code:code}))
