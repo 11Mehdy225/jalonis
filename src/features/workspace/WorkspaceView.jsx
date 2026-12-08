@@ -151,10 +151,16 @@ export function InviteMemberForm({ onSubmit, onCancel, project=null }) {
   </form>
 }
 
-export function WorkspaceSwitcher({ items=[], currentId, onSelect, onCreate }) {
+export function WorkspaceSwitcher({ items=[], currentId, projects=[], currentProjectId, language='fr', onSelect, onSelectProject, onCreate }) {
+  const en = language === 'en'
   return <div className="workspace-switcher-list">
-    <div>{items.map(item=><button key={item.id} className={item.id===currentId?'active':''} onClick={()=>onSelect(item.id)}><span className="workspace-switcher-avatar">{item.name?.[0]?.toUpperCase()||'E'}</span><span><b>{item.name}</b><small>{item.account_type} · {item.role||'Membre'} · {item.project_count||0} projet{Number(item.project_count)!==1?'s':''}</small></span>{item.id===currentId&&<Check size={16}/>}</button>)}</div>
-    {onCreate&&<button className="workspace-create-button" onClick={onCreate}><Building2 size={17}/><span><b>Créer une organisation</b><small>Un espace séparé avec ses membres, projets et abonnement.</small></span></button>}
+    <div>{items.map(item=><button type="button" key={item.id} className={item.id===currentId?'active':''} aria-expanded={item.id===currentId} onClick={()=>item.id!==currentId&&onSelect(item.id)}><span className="workspace-switcher-avatar">{item.name?.[0]?.toUpperCase()||'E'}</span><span><b>{item.name}</b><small>{item.account_type} · {item.role||(en?'Member':'Membre')} · {item.project_count||0} {en?`project${Number(item.project_count)!==1?'s':''}`:`projet${Number(item.project_count)!==1?'s':''}`}</small></span>{item.id===currentId&&<Check size={16}/>}</button>)}</div>
+    <section className="workspace-projects">
+      <header><span><b>{en?'Projects in this workspace':'Projets de cet espace'}</b><small>{en?'Open a project directly.':'Ouvrez directement le projet souhaité.'}</small></span><em>{projects.length}</em></header>
+      <div>{projects.map(project=><button type="button" key={project.id} className={project.id===currentProjectId?'active':''} onClick={()=>onSelectProject?.(project.id)} style={{'--project-color':project.theme_color||'#4f46e5'}}><span className="workspace-project-avatar">{project.name?.[0]?.toUpperCase()||'P'}</span><span><b>{project.name}</b><small>{project.code||(en?'No code':'Sans code')} · {project.status}</small></span>{project.id===currentProjectId&&<Check size={16}/>}</button>)}</div>
+      {!projects.length&&<p>{en?'No project in this workspace yet.':'Aucun projet dans cet espace pour le moment.'}</p>}
+    </section>
+    {onCreate&&<button type="button" className="workspace-create-button" onClick={onCreate}><Building2 size={17}/><span><b>{en?'Create an organization':'Créer une organisation'}</b><small>{en?'A separate workspace with its own members, projects and subscription.':'Un espace séparé avec ses membres, projets et abonnement.'}</small></span></button>}
   </div>
 }
 
