@@ -117,12 +117,17 @@ async function main(){
   const hidden=unwrap(await ownerClient.from('projects').select('id').eq('id',privateProject.id).maybeSingle(),'Contrôle d’isolation')
   assert.equal(hidden,null,'Le propriétaire ne doit pas voir le projet privé du collaborateur.')
 
-  let realtimeResolve,realtimeReject
+  let realtimeResolve,realtimeReject,ownerUpdateResolve
   const realtimeEvent=new Promise((resolve,reject)=>{realtimeResolve=resolve;realtimeReject=reject})
+  const ownerUpdateEvent=new Promise(resolve=>{ownerUpdateResolve=resolve})
   const channel=memberClient.channel(`collaboration-test-${crypto.randomUUID()}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'tasks'},payload=>{
     if(payload.new?.project_id===project.id)realtimeResolve(payload.new)
   })
-  await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Abonnement Realtime non établi.')),10000);channel.subscribe(status=>{if(status==='SUBSCRIBED'){clearTimeout(timer);resolve()}else if(['CHANNEL_ERROR','TIMED_OUT'].includes(status)){clearTimeout(timer);reject(new Error(`Realtime ${status}`))}})})
+  const ownerChannel=ownerClient.channel(`collaboration-owner-test-${crypto.randomUUID()}`).on('postgres_changes',{event:'UPDATE',schema:'public',table:'tasks'},payload=>{
+    if(payload.new?.project_id===project.id)ownerUpdateResolve(payload.new)
+  })
+  const subscribe=target=>new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Abonnement Realtime non établi.')),10000);target.subscribe(status=>{if(status==='SUBSCRIBED'){clearTimeout(timer);resolve()}else if(['CHANNEL_ERROR','TIMED_OUT'].includes(status)){clearTimeout(timer);reject(new Error(`Realtime ${status}`))}})})
+  await Promise.all([subscribe(channel),subscribe(ownerChannel)])
   await wait(1000)
 
   const task=unwrap(await ownerClient.from('tasks').insert({project_id:project.id,title:'Tâche partagée',assignee_id:memberId,status:'À faire',progress:0}).select().single(),'Création de la tâche partagée')
@@ -131,6 +136,8 @@ async function main(){
   const received=await Promise.race([realtimeEvent,new Promise((_,reject)=>setTimeout(()=>{realtimeReject?.(new Error('Événement Realtime absent.'));reject(new Error('Événement Realtime absent.'))},30000))])
   assert.equal(received.id,task.id,'Le collaborateur reçoit une mauvaise tâche en temps réel.')
   unwrap(await memberClient.from('tasks').update({status:'Terminé',progress:100}).eq('id',task.id),'Mise à jour par le collaborateur')
+  const ownerReceived=await Promise.race([ownerUpdateEvent,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Mise à jour Realtime absente chez le propriétaire.')),30000))])
+  assert.deepEqual({id:ownerReceived.id,status:ownerReceived.status,progress:ownerReceived.progress},{id:task.id,status:'Terminé',progress:100})
   const ownerTask=unwrap(await ownerClient.from('tasks').select('status,progress').eq('id',task.id).single(),'Lecture de la mise à jour')
   assert.deepEqual(ownerTask,{status:'Terminé',progress:100})
 
@@ -145,7 +152,7 @@ async function main(){
   const revokedTask=unwrap(await memberClient.from('tasks').select('id').eq('id',task.id).maybeSingle(),'Contrôle du retrait des données du projet')
   assert.equal(revokedTask,null,'Les tâches doivent devenir inaccessibles après le retrait du projet.')
 
-  await memberClient.removeChannel(channel)
+  await Promise.all([memberClient.removeChannel(channel),ownerClient.removeChannel(ownerChannel)])
   await Promise.all([ownerClient.auth.signOut(),memberClient.auth.signOut()])
   console.log('Collaboration réelle validée : 2 comptes, projet autorisé, projet caché dans le même espace, temps réel et révocation complète.')
 }
