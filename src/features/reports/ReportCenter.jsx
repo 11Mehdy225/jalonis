@@ -19,14 +19,14 @@ const safe=value=>String(value??'').replaceAll('"','""').replaceAll('\n',' ')
 const slug=value=>String(value||'projet').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()
 const saveBlob=(name,content,type)=>{const url=URL.createObjectURL(new Blob([content],{type}));const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 
-export default function ReportCenter({project,entities,canManage=true,onImport,onJiraImport}){
+export default function ReportCenter({project,entities,canManage=true,onImport,onJiraImport,realtimeVersion=0}){
   const inputRef=useRef(null),[message,setMessage]=useState(''),[error,setError]=useState('')
   const [backupPassword,setBackupPassword]=useState(''),[restorePassword,setRestorePassword]=useState(''),[pendingBackup,setPendingBackup]=useState(null),[working,setWorking]=useState(false)
   const [schedules,setSchedules]=useState([]),[showSchedule,setShowSchedule]=useState(false),[scheduleForm,setScheduleForm]=useState({name:'Rapport hebdomadaire',frequency:'weekly',hour:'08:00',format:'email'}),[scheduleBusy,setScheduleBusy]=useState(false)
   const currency=project.currency||'XOF'
   const money=value=>new Intl.NumberFormat('fr-FR',{style:'currency',currency,maximumFractionDigits:0}).format(number(value))
   const loadSchedules=async()=>{try{setSchedules(await api.reportSchedules.list(project.id))}catch(reason){setError(reason.message||'Impossible de charger les rapports planifiés.')}}
-  useEffect(()=>{loadSchedules()},[project.id])
+  useEffect(()=>{loadSchedules()},[project.id,realtimeVersion])
   const nextRun=()=>{const [hours,minutes]=scheduleForm.hour.split(':').map(Number),next=new Date();next.setHours(hours,minutes,0,0);if(next<=new Date())next.setDate(next.getDate()+1);if(scheduleForm.frequency==='weekly'){while(next.getDay()!==1)next.setDate(next.getDate()+1)}if(scheduleForm.frequency==='monthly'){next.setDate(1);if(next<=new Date())next.setMonth(next.getMonth()+1)}return next.toISOString()}
   const createSchedule=async event=>{event.preventDefault();try{setScheduleBusy(true);setError('');await api.reportSchedules.create({project_id:project.id,name:scheduleForm.name,frequency:scheduleForm.frequency,delivery_hour:Number(scheduleForm.hour.split(':')[0]),format:'email',sections:['progress','governance','finance','capacity','weekly'],next_run_at:nextRun(),enabled:true});setShowSchedule(false);setMessage('Rapport planifié. La synthèse chiffrée sera envoyée automatiquement.');await loadSchedules()}catch(reason){setError(reason.message||'Impossible de planifier ce rapport.')}finally{setScheduleBusy(false)}}
   const toggleSchedule=async row=>{await api.reportSchedules.update(row.id,{enabled:!row.enabled});await loadSchedules()}

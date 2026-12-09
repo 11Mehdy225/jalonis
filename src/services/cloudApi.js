@@ -2,7 +2,9 @@ import { supabase } from './supabase'
 
 let cachedWorkspaceId = null
 let cachedUserId = null
-const realtimeProjectTables=['tasks','task_dependencies','work_calendars','risks','team','meetings','sprints','scrum_events','scrum_event_entries','backlog_items','attachments','suppliers','procurements','supplier_quotes','supplier_contracts','supplier_evaluations','supplier_documents','comments','activities','notifications','checklist_items','sprint_snapshots','time_entries','cost_entries','change_requests','issues','decisions','stakeholders','raci_assignments','conflicts','communication_plans','custom_fields','custom_field_values','project_links','action_items']
+const realtimeProjectTables=['tasks','task_dependencies','work_calendars','risks','team','meetings','sprints','scrum_events','scrum_event_entries','backlog_items','attachments','suppliers','procurements','supplier_quotes','supplier_contracts','supplier_evaluations','supplier_documents','comments','activities','notifications','checklist_items','sprint_snapshots','time_entries','cost_entries','change_requests','issues','decisions','stakeholders','raci_assignments','conflicts','communication_plans','custom_fields','custom_field_values','project_links','action_items','automation_rules','report_schedules','project_members']
+const realtimeWorkspaceTables=['projects','workspace_members','workspace_invitations','subscriptions','billing_transactions','refund_requests','subscription_cancellation_requests','manual_payment_requests']
+const realtimeAdministrationTables=['workspaces','workspace_members','projects','subscriptions','billing_transactions','refund_requests','subscription_cancellation_requests','manual_payment_requests','promotion_codes','training_partners','training_sessions','training_enrollments','platform_incidents','audit_log','privacy_requests','backup_verifications']
 
 const unwrap = ({ data, error }) => {
   if (error) throw error
@@ -262,11 +264,24 @@ export const cloudApi = {
     },
   },
   realtime: {
-    subscribeProject: (projectId, onChange) => {
+    subscribeProject: (projectId, onChange, onStatus) => {
       const channel=supabase.channel(`project-${projectId}-${crypto.randomUUID()}`)
       realtimeProjectTables.forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:`project_id=eq.${projectId}`},payload=>onChange?.({table,payload})))
       channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'projects',filter:`id=eq.${projectId}`},payload=>onChange?.({table:'projects',payload}))
-      channel.subscribe()
+      channel.subscribe(status=>onStatus?.(status))
+      return () => { supabase.removeChannel(channel) }
+    },
+    subscribeWorkspace: (workspaceId, onChange, onStatus) => {
+      const channel=supabase.channel(`workspace-${workspaceId}-${crypto.randomUUID()}`)
+      realtimeWorkspaceTables.forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table,filter:`workspace_id=eq.${workspaceId}`},payload=>onChange?.({table,payload})))
+      channel.on('postgres_changes',{event:'UPDATE',schema:'public',table:'workspaces',filter:`id=eq.${workspaceId}`},payload=>onChange?.({table:'workspaces',payload}))
+      channel.subscribe(status=>onStatus?.(status))
+      return () => { supabase.removeChannel(channel) }
+    },
+    subscribeAdministration: (onChange, onStatus) => {
+      const channel=supabase.channel(`administration-${crypto.randomUUID()}`)
+      realtimeAdministrationTables.forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table},payload=>onChange?.({table,payload})))
+      channel.subscribe(status=>onStatus?.(status))
       return () => { supabase.removeChannel(channel) }
     },
     subscribePlatformAlerts: (userId,onChange) => {

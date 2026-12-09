@@ -7,6 +7,7 @@ const invitations=read('supabase/migrations/202611220015_invitation_onboarding.s
 const events=read('supabase/migrations/202611200003_collaboration_events.sql')
 const mentions=read('supabase/migrations/202611220012_member_mentions.sql')
 const realtime=read('supabase/migrations/202611220021_full_project_realtime.sql')
+const workspaceRealtime=read('supabase/migrations/202612090001_workspace_realtime_coverage.sql')
 const cloudApi=read('src/services/cloudApi.js')
 const app=read('src/App.jsx')
 const inviteFunction=read('supabase/functions/invite-member/index.ts')
@@ -28,5 +29,11 @@ for(const table of ['tasks','backlog_items','sprints','comments','activities','n
 assert(mentions.includes('mentioned_user_ids'),'Les mentions @membre ne sont pas enregistrées.')
 assert(app.includes("event_type:isMentioned?'mention.created':'comment.created'"),'Les notifications de discussion et de mention ne sont pas générées.')
 assert(cloudApi.includes("filter:`project_id=eq.${projectId}`"),'L’écoute temps réel n’est pas isolée par projet.')
+for(const table of ['workspace_members','workspace_invitations','subscriptions','billing_transactions','refund_requests','subscription_cancellation_requests','manual_payment_requests','automation_rules','report_schedules','project_members']){
+  assert(workspaceRealtime.includes(`'${table}'`),`${table} n’est pas publié dans la couverture temps réel étendue.`)
+}
+assert(cloudApi.includes('subscribeWorkspace')&&cloudApi.includes("filter:`workspace_id=eq.${workspaceId}`"),"L'espace de travail n'est pas synchronisé en temps réel.")
+assert(cloudApi.includes('subscribeAdministration'),'La console administrateur ne reçoit pas les événements temps réel.')
+assert(app.includes('realtimeState')&&app.includes('La resynchronisation a échoué.'),'La reconnexion ne déclenche pas de resynchronisation contrôlée.')
 
-console.log('Collaboration validée : rôles, invitations, isolation, mentions, notifications et temps réel.')
+console.log('Collaboration validée : rôles, invitations, isolation, mentions, notifications, espaces, administration et reconnexion temps réel.')

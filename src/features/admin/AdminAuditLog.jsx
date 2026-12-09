@@ -11,10 +11,10 @@ const labels={
 const date=value=>new Intl.DateTimeFormat('fr-FR',{dateStyle:'short',timeStyle:'medium'}).format(new Date(value))
 const csvCell=value=>{let text=typeof value==='string'?value:JSON.stringify(value??'');if(/^[=+\-@]/.test(text))text=`'${text}`;return `"${text.replaceAll('"','""')}"`}
 
-export default function AdminAuditLog({onLoad}){
+export default function AdminAuditLog({onLoad,realtimeVersion=0}){
   const [rows,setRows]=useState([]),[query,setQuery]=useState(''),[action,setAction]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('')
   const load=async()=>{setBusy(true);setError('');try{setRows(await onLoad())}catch(reason){setError(reason.message||'Journal indisponible.')}finally{setBusy(false)}}
-  useEffect(()=>{load()},[])
+  useEffect(()=>{load()},[realtimeVersion])
   const actions=useMemo(()=>[...new Set(rows.map(row=>row.action))].sort(),[rows])
   const filtered=useMemo(()=>{const needle=query.trim().toLowerCase();return rows.filter(row=>(!action||row.action===action)&&(!needle||[labels[row.action],row.action,row.actor_name,row.actor_email,row.workspace_name,row.entity_type,row.justification].some(value=>String(value||'').toLowerCase().includes(needle))))},[rows,query,action])
   const exportCsv=()=>{const header=['Date','Action','Administrateur','E-mail','Espace','Entité','Identifiant','Résultat','Justification','Détails'];const lines=[header,...filtered.map(row=>[row.created_at,labels[row.action]||row.action,row.actor_name,row.actor_email,row.workspace_name,row.entity_type,row.entity_id,row.outcome,row.justification,row.metadata])].map(columns=>columns.map(csvCell).join(';')).join('\n');const blob=new Blob([`\ufeff${lines}`],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`kavelyo-journal-audit-${new Date().toISOString().slice(0,10)}.csv`;link.click();URL.revokeObjectURL(url)}

@@ -10,7 +10,7 @@ import '../../styles/admin-audit.css'
 const money=(amount,currency='XOF')=>new Intl.NumberFormat('fr-FR',{style:'currency',currency,maximumFractionDigits:currency==='XOF'?0:2}).format(Number(amount||0))
 const shortDate=value=>value?new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric'}).format(new Date(value)):'—'
 
-export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onManageIncident,onAudit,onPrivacyRequests,onManagePrivacyRequest,onRefunds,onManage,onCreatePromotion,onSetPromotionActive,onUpdateChannel,onTrainingOverview,onCreateTrainingPartner,onCreateTrainingSession,onAddTrainingLearners,onSetTrainingSessionStatus}){
+export default function AdminView({plans=[],realtimeVersion=0,onLoad,onReadiness,onMonitoring,onManageIncident,onAudit,onPrivacyRequests,onManagePrivacyRequest,onRefunds,onManage,onCreatePromotion,onSetPromotionActive,onUpdateChannel,onTrainingOverview,onCreateTrainingPartner,onCreateTrainingSession,onAddTrainingLearners,onSetTrainingSessionStatus}){
   const [data,setData]=useState(null),[readiness,setReadiness]=useState(null),[training,setTraining]=useState(null),[trainingError,setTrainingError]=useState(''),[query,setQuery]=useState(''),[busy,setBusy]=useState(''),[error,setError]=useState('')
   const load=async()=>{
     setBusy('load');setError('');setTrainingError('')
@@ -31,7 +31,7 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
     }catch(reason){setError(reason.message||'Impossible de charger la console.')}
     finally{setBusy('')}
   }
-  useEffect(()=>{load()},[])
+  useEffect(()=>{load()},[realtimeVersion])
   const workspaces=useMemo(()=>{const needle=query.trim().toLowerCase();return (data?.workspaces||[]).filter(row=>!needle||[row.name,row.owner_name,row.owner_email,row.subscription_plan].some(value=>String(value||'').toLowerCase().includes(needle)))},[data,query])
   const action=async(workspaceId,adminAction,extra={})=>{setBusy(`${workspaceId}:${adminAction}`);setError('');try{await onManage({target_workspace_id:workspaceId,admin_action:adminAction,...extra});await load()}catch(reason){setError(reason.message||'Action impossible.');setBusy('')}}
   const channel=async(row)=>{setBusy(`channel:${row.channel}`);setError('');try{await onUpdateChannel(row.channel,{enabled:!row.enabled});await load()}catch(reason){setError(reason.message||'Mise à jour impossible.');setBusy('')}}
@@ -59,10 +59,10 @@ export default function AdminView({plans=[],onLoad,onReadiness,onMonitoring,onMa
     {readiness&&<ReadinessPanel
       data={readiness}
     />}
-    <MonitoringCenter onLoad={onMonitoring} onManageIncident={onManageIncident}/>
-    <AdminAuditLog onLoad={onAudit}/>
-    <PrivacyRequestsPanel onLoad={onPrivacyRequests} onManage={onManagePrivacyRequest}/>
-    <AdminRefundPreparation onLoad={onRefunds} plans={plans}/>
+    <MonitoringCenter realtimeVersion={realtimeVersion} onLoad={onMonitoring} onManageIncident={onManageIncident}/>
+    <AdminAuditLog realtimeVersion={realtimeVersion} onLoad={onAudit}/>
+    <PrivacyRequestsPanel realtimeVersion={realtimeVersion} onLoad={onPrivacyRequests} onManage={onManagePrivacyRequest}/>
+    <AdminRefundPreparation realtimeVersion={realtimeVersion} onLoad={onRefunds} plans={plans}/>
     {trainingError&&<section className="card admin-feature-unavailable"><i><GraduationCap size={20}/></i><span><b>Partenaires de formation</b><p>{trainingError}</p></span><button className="btn ghost" onClick={load} disabled={Boolean(busy)}><RefreshCw size={15}/>Réessayer</button></section>}
     {training&&<TrainingPartnerManager data={training} plans={plans} busy={busy} onCreatePartner={payload=>trainingAction('partner',onCreateTrainingPartner,payload)} onCreateSession={payload=>trainingAction('session',onCreateTrainingSession,payload)} onAddLearners={payload=>trainingAction('learners',onAddTrainingLearners,payload)} onSetStatus={payload=>trainingAction('status',onSetTrainingSessionStatus,payload)}/>}
     <PromotionManager plans={plans} rows={data.promotion_codes||[]} busy={busy} onCreate={createPromotion} onToggle={togglePromotion}/>

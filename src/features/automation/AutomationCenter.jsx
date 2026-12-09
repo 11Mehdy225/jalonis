@@ -10,11 +10,11 @@ const actionLabels={create_notification:'Envoyer une notification',create_action
 const eventLabelsEn={task_created:'A task is created',task_status_changed:'Task status changes'}
 const actionLabelsEn={create_notification:'Send a notification',create_action:'Create a follow-up action',set_priority:'Change priority'}
 
-export default function AutomationCenter({projectId,canManage=true}){
+export default function AutomationCenter({projectId,canManage=true,realtimeVersion=0}){
   const [language]=useLanguage(),en=language==='en'
   const [rules,setRules]=useState([]),[form,setForm]=useState(emptyRule),[creating,setCreating]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('')
   const load=async()=>{try{setBusy(true);setError('');setRules(await api.automations.list(projectId))}catch(reason){setError(reason.message||'Impossible de charger les automatisations.')}finally{setBusy(false)}}
-  useEffect(()=>{load()},[projectId])
+  useEffect(()=>{load()},[projectId,realtimeVersion])
   const save=async event=>{event.preventDefault();try{setBusy(true);setError('');const conditions={...(form.trigger_event==='task_status_changed'&&form.status?{status:form.status}:{}),...(form.priority?{priority:form.priority}:{})};const action_config=form.action_type==='set_priority'?{priority:form.action_priority}:{title:form.action_title||form.name,priority:form.action_priority,recipient:form.recipient};await api.automations.create({project_id:projectId,name:form.name,trigger_event:form.trigger_event,conditions,action_type:form.action_type,action_config,enabled:true});setForm(emptyRule);setCreating(false);setMessage(en?'Automation created.':'Automatisation créée.');await load()}catch(reason){setError(reason.message||'Impossible de créer cette automatisation.')}finally{setBusy(false)}}
   const toggle=async rule=>{try{await api.automations.update(rule.id,{enabled:!rule.enabled});await load()}catch(reason){setError(reason.message)}}
   const remove=async rule=>{if(!window.confirm(en?`Delete “${rule.name}”?`:`Supprimer « ${rule.name} » ?`))return;try{await api.automations.remove(rule.id);await load()}catch(reason){setError(reason.message)}}

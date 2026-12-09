@@ -30,7 +30,11 @@ const asDataUrl = file => new Promise((resolve,reject) => { const reader=new Fil
 const previewApi = {
   admin: { dashboard: async () => ({metrics:{},workspaces:[],channels:[],recent_failures:[],promotion_codes:[]}), readiness:async()=>({checks:[],summary:{ready:0,total:0,required_ready:0,required_total:0}}), monitoring:async()=>({metrics:{},services:[],incidents:[],recent_events:[],security_signals:[],top_routes:[],backup_checks:[]}), manageIncident:async()=>({}), audit:async()=>[], alerts:async()=>[], readAlert:async()=>({}), privacyRequests:async()=>[], managePrivacyRequest:async()=>({}), refunds:async()=>refundPreview?[previewRefundRequest]:[], reviewRefund:async()=>{throw new Error('La validation est désactivée en aperçu.')},reviewCancellation:async()=>{throw new Error('La validation est désactivée en aperçu.')},manageSubscription: async()=>({}), createPromotionCode:async()=>({}), setPromotionCodeActive:async()=>({}), trainingOverview:async()=>({metrics:{},partners:[],sessions:[],enrollments:[]}), createTrainingPartner:async()=>({}), createTrainingSession:async()=>({}), addTrainingLearners:async()=>({}), setTrainingSessionStatus:async()=>({}), updateChannel: async()=>({}) },
   privacy: {list:async()=>[],export:async()=>({mode:'aperçu',profile:browserUser}),submit:async()=>({}),cancel:async()=>true},
-  realtime: { subscribeProject: () => () => {} },
+  realtime: {
+    subscribeProject: (_projectId,_onChange,onStatus) => {onStatus?.('SUBSCRIBED');return()=>{}},
+    subscribeWorkspace: (_workspaceId,_onChange,onStatus) => {onStatus?.('SUBSCRIBED');return()=>{}},
+    subscribeAdministration: (_onChange,onStatus) => {onStatus?.('SUBSCRIBED');return()=>{}},
+  },
   assistant: { analyze: async () => { throw new Error('L’analyse approfondie sera disponible dans la version SaaS Business.') } },
   billing: { submitRefundRequest:async()=>{throw new Error('La réception des demandes est désactivée.')},submitCancellationRequest:async()=>{throw new Error('Les demandes d’annulation sont désactivées.')},withdrawCancellationRequest:async()=>{throw new Error('Les demandes d’annulation sont désactivées.')},redeemPromotionCode:async()=>{throw new Error('Les codes promotionnels nécessitent un compte connecté.')}, createCheckout: async () => { throw new Error('Le paiement sera disponible dans la version SaaS connectée.') }, submitManual: async () => { throw new Error('Le paiement manuel nécessite un compte connecté.') }, reviewManual: async () => { throw new Error('Cette action nécessite un compte administrateur.') } },
   workspace: {
