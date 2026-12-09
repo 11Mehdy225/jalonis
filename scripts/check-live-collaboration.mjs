@@ -119,11 +119,15 @@ async function main(){
 
   let realtimeResolve,realtimeReject
   const realtimeEvent=new Promise((resolve,reject)=>{realtimeResolve=resolve;realtimeReject=reject})
-  const channel=memberClient.channel(`collaboration-test-${crypto.randomUUID()}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'tasks',filter:`project_id=eq.${project.id}`},payload=>realtimeResolve(payload.new))
+  const channel=memberClient.channel(`collaboration-test-${crypto.randomUUID()}`).on('postgres_changes',{event:'INSERT',schema:'public',table:'tasks'},payload=>{
+    if(payload.new?.project_id===project.id)realtimeResolve(payload.new)
+  })
   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error('Abonnement Realtime non établi.')),10000);channel.subscribe(status=>{if(status==='SUBSCRIBED'){clearTimeout(timer);resolve()}else if(['CHANNEL_ERROR','TIMED_OUT'].includes(status)){clearTimeout(timer);reject(new Error(`Realtime ${status}`))}})})
   await wait(1000)
 
   const task=unwrap(await ownerClient.from('tasks').insert({project_id:project.id,title:'Tâche partagée',assignee_id:memberId,status:'À faire',progress:0}).select().single(),'Création de la tâche partagée')
+  const memberTask=unwrap(await memberClient.from('tasks').select('id,project_id').eq('id',task.id).single(),'Lecture de la tâche par le collaborateur')
+  assert.equal(memberTask.project_id,project.id,'Le collaborateur doit pouvoir relire la tâche avant le contrôle Realtime.')
   const received=await Promise.race([realtimeEvent,new Promise((_,reject)=>setTimeout(()=>{realtimeReject?.(new Error('Événement Realtime absent.'));reject(new Error('Événement Realtime absent.'))},30000))])
   assert.equal(received.id,task.id,'Le collaborateur reçoit une mauvaise tâche en temps réel.')
   unwrap(await memberClient.from('tasks').update({status:'Terminé',progress:100}).eq('id',task.id),'Mise à jour par le collaborateur')

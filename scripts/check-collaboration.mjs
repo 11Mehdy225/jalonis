@@ -28,11 +28,12 @@ for(const table of ['tasks','backlog_items','sprints','comments','activities','n
 }
 assert(mentions.includes('mentioned_user_ids'),'Les mentions @membre ne sont pas enregistrées.')
 assert(app.includes("event_type:isMentioned?'mention.created':'comment.created'"),'Les notifications de discussion et de mention ne sont pas générées.')
-assert(cloudApi.includes("filter:`project_id=eq.${projectId}`"),'L’écoute temps réel n’est pas isolée par projet.')
+assert(cloudApi.includes("realtimeRow(payload)?.project_id===projectId"),'L’écoute temps réel n’est pas isolée par projet côté client.')
 for(const table of ['workspace_members','workspace_invitations','subscriptions','billing_transactions','refund_requests','subscription_cancellation_requests','manual_payment_requests','automation_rules','report_schedules','project_members']){
   assert(workspaceRealtime.includes(`'${table}'`),`${table} n’est pas publié dans la couverture temps réel étendue.`)
 }
-assert(cloudApi.includes('subscribeWorkspace')&&cloudApi.includes("filter:`workspace_id=eq.${workspaceId}`"),"L'espace de travail n'est pas synchronisé en temps réel.")
+assert(cloudApi.includes('subscribeWorkspace')&&cloudApi.includes("realtimeRow(payload)?.workspace_id===workspaceId"),"L'espace de travail n'est pas synchronisé en temps réel.")
+assert(!cloudApi.includes("filter:`project_id=eq.${projectId}`")&&!cloudApi.includes("filter:`workspace_id=eq.${workspaceId}`"),'Les filtres serveur silencieux ne doivent pas être réintroduits.')
 assert(cloudApi.includes('subscribeAdministration'),'La console administrateur ne reçoit pas les événements temps réel.')
 assert(app.includes('realtimeState')&&app.includes('La resynchronisation a échoué.'),'La reconnexion ne déclenche pas de resynchronisation contrôlée.')
 
