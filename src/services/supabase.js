@@ -11,6 +11,19 @@ export const supabase = isCloudConfigured
     })
   : null
 
+export const signedOutLocation = href => {
+  const current = new URL(href)
+  const language = current.searchParams.get('lang')
+  const parameters = new URLSearchParams()
+  if (language === 'fr' || language === 'en') parameters.set('lang', language)
+  return `${current.pathname}${parameters.size ? `?${parameters}` : ''}`
+}
+
+const cleanSignedOutLocation = () => {
+  if (typeof window === 'undefined') return
+  window.history.replaceState({}, '', signedOutLocation(window.location.href))
+}
+
 export const cloudAuth = {
   session: async () => (await supabase.auth.getSession()).data.session,
   signIn: async (email, password) => {
@@ -31,6 +44,7 @@ export const cloudAuth = {
   signOut: async () => {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
+    cleanSignedOutLocation()
   },
   updatePassword: async password => {
     const { data, error } = await supabase.auth.updateUser({ password })
