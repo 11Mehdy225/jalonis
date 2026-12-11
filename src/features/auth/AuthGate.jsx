@@ -32,6 +32,7 @@ export default function AuthGate({ children }) {
   const [session, setSession] = useState(localDesktop ? { desktop: true } : null)
   const [checking, setChecking] = useState(!localDesktop && isCloudConfigured)
   const [mfaPending,setMfaPending]=useState(false),[mfaChecking,setMfaChecking]=useState(false)
+  const [legalChecking,setLegalChecking]=useState(false),[legalUpdateRequired,setLegalUpdateRequired]=useState(false)
   const preview = new URLSearchParams(window.location.search).get('preview') === '1'
   const [authOpen, setAuthOpen] = useState(cloudDesktop||new URLSearchParams(window.location.search).get('auth')==='1')
   const [inviteSetup,setInviteSetup]=useState(()=>new URLSearchParams(window.location.search).get('invited')==='1')
@@ -64,6 +65,13 @@ export default function AuthGate({ children }) {
   },[session?.access_token,localDesktop])
 
   useEffect(()=>{
+    if(!session||localDesktop||inviteSetup||resetSetup){setLegalChecking(false);setLegalUpdateRequired(false);return}
+    let active=true;setLegalChecking(true)
+    cloudAuth.legalAcceptanceStatus(LEGAL_VERSION).then(status=>{if(active)setLegalUpdateRequired(!status.current)}).catch(()=>{if(active)setLegalUpdateRequired(false)}).finally(()=>{if(active)setLegalChecking(false)})
+    return()=>{active=false}
+  },[session?.access_token,localDesktop,inviteSetup,resetSetup])
+
+  useEffect(()=>{
     if(requestedLanguage==='fr'||requestedLanguage==='en')setLanguage(requestedLanguage)
   },[requestedLanguage])
 
@@ -88,6 +96,8 @@ export default function AuthGate({ children }) {
   if(session&&trainingError)return <TrainingInvitationError message={trainingError} onContinue={()=>{localStorage.removeItem('kavelyo-training-token');const url=new URL(window.location.href);url.searchParams.delete('training');window.history.replaceState({},'',url);setTrainingToken('');setTrainingError('')}} onRetry={()=>window.location.reload()}/>
   if(session&&mfaChecking)return <div className="auth-loading"><ShieldCheck size={30}/><b>Vérification de la protection du compte…</b></div>
   if(session&&mfaPending)return <MfaChallengeScreen onSuccess={()=>setMfaPending(false)}/>
+  if(session&&legalChecking)return <div className="auth-loading"><ShieldCheck size={30}/><b>Vérification des règles de votre espace…</b></div>
+  if(session&&legalUpdateRequired)return <LegalUpdateScreen supportEmail={supportEmail} onAccepted={()=>setLegalUpdateRequired(false)}/>
   if (localDesktop || session || preview) return children
   if (checking) return <div className="auth-loading"><Sparkles size={30}/><b>Ouverture de votre espace Kavelyo…</b></div>
   if(publicPage)return <PublicPage page={publicPage} supportEmail={supportEmail} onBack={closePublicPage} onConnect={()=>{closePublicPage();setAuthOpen(true)}} onNavigate={openPublicPage}/>
@@ -106,7 +116,7 @@ function DesktopModeScreen(){
 
 function InvitationPasswordScreen({onComplete}){
   const [password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[legalAccepted,setLegalAccepted]=useState(false),[error,setError]=useState(''),[saving,setSaving]=useState(false)
-  const submit=async event=>{event.preventDefault();setError('');if(password.length<12)return setError('Le mot de passe doit contenir au moins 12 caractères.');if(password!==confirmation)return setError('Les deux mots de passe ne correspondent pas.');if(!legalAccepted)return setError('Vous devez accepter les conditions et la politique de confidentialité.');try{setSaving(true);await cloudAuth.acceptLegalDocuments(LEGAL_VERSION);await cloudAuth.acceptInvitations();await cloudAuth.updatePassword(password);onComplete()}catch(reason){setError(reason.message||'Impossible de finaliser cette invitation.')}finally{setSaving(false)}}
+  const submit=async event=>{event.preventDefault();setError('');if(password.length<12)return setError('Le mot de passe doit contenir au moins 12 caractères.');if(password!==confirmation)return setError('Les deux mots de passe ne correspondent pas.');if(!legalAccepted)return setError('Vous devez accepter les conditions et la politique de confidentialité.');try{setSaving(true);await cloudAuth.acceptLegalDocuments(LEGAL_VERSION,'invitation-checkbox');await cloudAuth.acceptInvitations();await cloudAuth.updatePassword(password);onComplete()}catch(reason){setError(reason.message||'Impossible de finaliser cette invitation.')}finally{setSaving(false)}}
   return <main className="invite-password-page"><section className="invite-password-card"><img src="./assets/kavelyo-logo.png" alt="Logo Kavelyo"/><span>INVITATION ACCEPTÉE</span><h1>Bienvenue dans votre équipe</h1><p>Choisissez votre mot de passe pour sécuriser votre compte et ouvrir l’espace auquel vous avez été invité.</p><form onSubmit={submit}><label>Nouveau mot de passe<input autoFocus required minLength="12" type="password" value={password} onChange={event=>setPassword(event.target.value)}/></label><label>Confirmer le mot de passe<input required minLength="12" type="password" value={confirmation} onChange={event=>setConfirmation(event.target.value)}/></label><label className="auth-terms"><input required type="checkbox" checked={legalAccepted} onChange={event=>setLegalAccepted(event.target.checked)}/><span>J’accepte les conditions d’utilisation, les conditions de vente et la politique de confidentialité de Kavelyo.</span></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={saving}><LockKeyhole size={16}/>{saving?'Sécurisation…':'Ouvrir mon espace'}</button></form></section></main>
 }
 
@@ -114,6 +124,13 @@ function ResetPasswordScreen({onComplete}){
   const [password,setPassword]=useState(''),[confirmation,setConfirmation]=useState(''),[error,setError]=useState(''),[saving,setSaving]=useState(false)
   const submit=async event=>{event.preventDefault();setError('');if(password.length<12)return setError('Le mot de passe doit contenir au moins 12 caractères.');if(password!==confirmation)return setError('Les deux mots de passe ne correspondent pas.');try{setSaving(true);await cloudAuth.updatePassword(password);onComplete()}catch(reason){setError(reason.message||'Impossible de modifier le mot de passe.')}finally{setSaving(false)}}
   return <main className="invite-password-page"><section className="invite-password-card"><img src="./assets/kavelyo-logo.png" alt="Logo Kavelyo"/><span>COMPTE SÉCURISÉ</span><h1>Nouveau mot de passe</h1><p>Choisissez un nouveau mot de passe pour retrouver vos espaces Kavelyo.</p><form onSubmit={submit}><label>Nouveau mot de passe<input autoFocus required minLength="12" type="password" value={password} onChange={event=>setPassword(event.target.value)}/></label><label>Confirmer le mot de passe<input required minLength="12" type="password" value={confirmation} onChange={event=>setConfirmation(event.target.value)}/></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={saving}><LockKeyhole size={16}/>{saving?'Enregistrement…':'Enregistrer le mot de passe'}</button></form></section></main>
+}
+
+function LegalUpdateScreen({supportEmail,onAccepted}){
+  const [accepted,setAccepted]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(''),[document,setDocument]=useState('')
+  const submit=async event=>{event.preventDefault();if(!accepted)return;setSaving(true);setError('');try{await cloudAuth.acceptLegalDocuments(LEGAL_VERSION,'policy-update-checkbox');onAccepted()}catch(reason){setError(reason.message||'Impossible d’enregistrer votre acceptation. Réessayez.')}finally{setSaving(false)}}
+  const content=document==='terms'?<LegalTerms supportEmail={supportEmail}/>:document==='sales'?<SalesTerms supportEmail={supportEmail}/>:<Privacy supportEmail={supportEmail}/>
+  return <main className="legal-update-page"><section className="legal-update-card"><img src="./assets/kavelyo-logo.png" alt="Logo Kavelyo"/><span>MISE À JOUR DES RÈGLES</span><h1>Une information importante avant de continuer</h1><p>Kavelyo intègre désormais les réunions, notes de séance, comptes rendus et documents de projet. Nos règles précisent comment ces données sont utilisées et protégées.</p><ul><li>Kavelyo n’enregistre ni le son ni la vidéo des réunions.</li><li>Les participants doivent être informés avant la prise de notes.</li><li>Seules les informations nécessaires au projet doivent être consignées.</li></ul><div className="legal-update-links"><button type="button" onClick={()=>setDocument('terms')}>Conditions d’utilisation</button><button type="button" onClick={()=>setDocument('sales')}>Vente & abonnements</button><button type="button" onClick={()=>setDocument('privacy')}>Confidentialité</button></div><form onSubmit={submit}><label className="auth-terms"><input type="checkbox" checked={accepted} onChange={event=>setAccepted(event.target.checked)}/><span>J’ai lu et j’accepte la version {LEGAL_VERSION} des conditions d’utilisation, des conditions de vente et de la politique de confidentialité.</span></label>{error&&<p className="auth-error">{error}</p>}<button className="auth-submit" disabled={!accepted||saving}><ShieldCheck size={17}/>{saving?'Enregistrement…':'Accepter et ouvrir Kavelyo'}</button></form></section>{document&&<div className="legal-update-modal" role="dialog" aria-modal="true" aria-label="Document juridique"><section><button className="legal-update-close" type="button" onClick={()=>setDocument('')} aria-label="Fermer">×</button>{content}</section></div>}</main>
 }
 
 function WelcomeScreen({ onConnect, onPreview, onPublicPage }) {

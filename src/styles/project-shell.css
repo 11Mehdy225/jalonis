@@ -53,6 +53,12 @@
 .project-logo { object-fit: cover; background: #fff; }
 .project-actions, .member-stack { display: flex; align-items: center; }
 .project-actions { gap: 8px; }
+.project-presence { min-height: 34px; display: flex; align-items: center; gap: 7px; padding: 3px 9px 3px 7px; border: 1px solid #dfe5e3; border-radius: 999px; background: #f7fbfa; color: #526178; }
+.project-presence b { font-size: 11px; white-space: nowrap; }
+.project-presence-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; background: #18a47f; box-shadow: 0 0 0 3px #dff5ee; }
+.presence-stack { display: flex; align-items: center; padding-left: 5px; }
+.presence-stack span { width: 25px; height: 25px; display: grid; place-items: center; margin-left: -5px; border: 2px solid #f7fbfa; border-radius: 50%; background: #28566f; color: #fff; font-size: 10px; font-weight: 750; }
+.presence-stack span:nth-child(2n) { background: #137f73; }
 .member-stack { padding-left: 7px; }
 .member-stack span, .member-stack em { width: 29px; height: 29px; border: 2px solid #fff; border-radius: 50%; display: grid; place-items: center; background: #26314c; color: #fff; font-size:12px; font-style: normal; font-weight: 700; margin-left: -7px; }
 .member-stack span:nth-child(2n) { background: #167f9a; }
@@ -90,6 +96,8 @@
 .app-shell.dark > main > header, .app-shell.dark .project-context, .app-shell.dark .card, .app-shell.dark .kpi, .app-shell.dark .modal { background: #202228; border-color: #303545; color: #e6e8ed; }
 .app-shell.dark .search, .app-shell.dark .search input { background: #282b32; border-color: #3a3e48; color: #e6e8ed; }
 .app-shell.dark .search kbd, .app-shell.dark .icon-btn, .app-shell.dark .btn.ghost { background: #282b32; border-color: #3a3e48; color: #c7cbd5; }
+.app-shell.dark .project-presence { background: #222c2b; border-color: #344742; color: #c5d5d0; }
+.app-shell.dark .presence-stack span { border-color: #222c2b; }
 .app-shell.dark .project-heading h1, .app-shell.dark .page-title h1, .app-shell.dark .card h3, .app-shell.dark .kpi > strong, .app-shell.dark td b, .app-shell.dark .section-title h3 { color: #f0f1f4; }
 .app-shell.dark .project-tabs button { color: #a7adba; }
 .app-shell.dark .project-tabs button.active { color: #8b86ff; border-bottom-color: #7770ef; }

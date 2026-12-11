@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 
 let cachedWorkspaceId = null
 let cachedUserId = null
-const realtimeProjectTables=['tasks','task_dependencies','work_calendars','risks','team','meetings','sprints','scrum_events','scrum_event_entries','backlog_items','attachments','suppliers','procurements','supplier_quotes','supplier_contracts','supplier_evaluations','supplier_documents','comments','activities','notifications','checklist_items','sprint_snapshots','time_entries','cost_entries','change_requests','issues','decisions','stakeholders','raci_assignments','conflicts','communication_plans','custom_fields','custom_field_values','project_links','action_items','automation_rules','report_schedules','project_members']
+const realtimeProjectTables=['tasks','task_dependencies','work_calendars','risks','team','meetings','sprints','scrum_events','scrum_event_entries','backlog_items','attachments','suppliers','procurements','supplier_quotes','supplier_contracts','supplier_evaluations','supplier_documents','comments','activities','notifications','checklist_items','sprint_snapshots','time_entries','cost_entries','change_requests','issues','decisions','stakeholders','raci_assignments','conflicts','communication_plans','custom_fields','custom_field_values','project_links','action_items','automation_rules','report_schedules','project_members','document_pages','document_versions','document_links','document_reviews','document_templates','document_page_permissions','document_edit_locks','document_audit_log']
 const realtimeWorkspaceTables=['projects','workspace_members','workspace_invitations','subscriptions','billing_transactions','refund_requests','subscription_cancellation_requests','manual_payment_requests']
 const realtimeAdministrationTables=['workspaces','workspace_members','projects','subscriptions','billing_transactions','refund_requests','subscription_cancellation_requests','manual_payment_requests','promotion_codes','training_partners','training_sessions','training_enrollments','platform_incidents','audit_log','privacy_requests','backup_verifications']
 const realtimeRow=payload=>payload?.new&&Object.keys(payload.new).length?payload.new:payload?.old
@@ -265,6 +265,25 @@ export const cloudApi = {
     },
   },
   realtime: {
+    subscribeProjectPresence: (projectId, user, onPresence, onStatus) => {
+      const channel=supabase.channel(`project:${projectId}`,{config:{private:true,presence:{key:user.id}}})
+      const publishPresence=()=>{
+        const people=Object.values(channel.presenceState()||{}).flat().reduce((rows,presence)=>{
+          if(!presence?.user_id||rows.some(row=>row.user_id===presence.user_id))return rows
+          rows.push({user_id:presence.user_id,full_name:presence.full_name||'Membre',role:presence.role||'Membre',online_at:presence.online_at})
+          return rows
+        },[])
+        onPresence?.(people)
+      }
+      channel.on('presence',{event:'sync'},publishPresence)
+      channel.on('presence',{event:'join'},publishPresence)
+      channel.on('presence',{event:'leave'},publishPresence)
+      channel.subscribe(status=>{
+        onStatus?.(status)
+        if(status==='SUBSCRIBED')channel.track({user_id:user.id,full_name:user.full_name||'Membre',role:user.role||'Membre',online_at:new Date().toISOString()})
+      })
+      return () => { supabase.removeChannel(channel) }
+    },
     subscribeProject: (projectId, onChange, onStatus) => {
       const channel=supabase.channel(`project-${projectId}-${crypto.randomUUID()}`)
       realtimeProjectTables.forEach(table=>channel.on('postgres_changes',{event:'*',schema:'public',table},payload=>{
@@ -381,7 +400,22 @@ export const cloudApi = {
     remove: async templateId => unwrap(await supabase.from('project_templates').delete().eq('id',templateId).select('id').single()),
   },
   search: {
-    global: async query => unwrap(await supabase.rpc('workspace_search',{p_query:String(query||'').trim(),p_limit:50})),
+    global: async query => {const term=String(query||'').trim();const [entities,documents]=await Promise.all([supabase.rpc('workspace_search',{p_query:term,p_limit:50}).then(unwrap),supabase.rpc('document_search',{p_query:term,p_limit:20}).then(unwrap)]);return [...entities,...documents].sort((a,b)=>String(b.updated_at||'').localeCompare(String(a.updated_at||''))).slice(0,50)},
+  },
+  documentation: {
+    library: async()=>unwrap(await supabase.rpc('document_library',{p_limit:500})),
+    touch: async(pageId,favorite=null)=>{unwrap(await supabase.rpc('touch_document_page',{p_page_id:pageId,p_favorite:favorite}));return {page_id:pageId,is_favorite:favorite,last_viewed_at:new Date().toISOString()}},
+    acquireLock: async pageId=>{const rows=unwrap(await supabase.rpc('acquire_document_edit_lock',{p_page_id:pageId}));return Array.isArray(rows)?rows[0]:rows},
+    releaseLock: async pageId=>{unwrap(await supabase.rpc('release_document_edit_lock',{p_page_id:pageId}));return {page_id:pageId}},
+    refreshAlerts: async projectId=>unwrap(await supabase.rpc('refresh_document_alerts',{p_project_id:projectId})),
+    removePage: async pageId=>{
+      const attachments=unwrap(await supabase.from('attachments').select('id,stored_path').eq('entity_type','document_pages').eq('entity_id',pageId))
+      const paths=attachments.map(item=>item.stored_path).filter(Boolean)
+      if(paths.length)unwrap(await supabase.storage.from('workspace-files').remove(paths))
+      if(attachments.length)unwrap(await supabase.from('attachments').delete().in('id',attachments.map(item=>item.id)))
+      unwrap(await supabase.from('document_pages').delete().eq('id',pageId))
+      return {ok:true}
+    },
   },
   automations: {
     list: async projectId => unwrap(await supabase.from('automation_rules').select('*').eq('project_id',projectId).order('created_at',{ascending:false})),

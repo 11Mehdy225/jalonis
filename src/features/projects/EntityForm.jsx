@@ -21,7 +21,8 @@ export default function EntityForm({ type, onSubmit, onCancel, tasks=[], members
   const submit = event => {
     event.preventDefault()
     const member = members.find(item => item.id === form.assignee_id)
-    onSubmit(member ? { ...form, assignee: member.full_name } : form)
+    const payload=type==='meetings'?{status:'Planifiée',...form}:form
+    onSubmit(member ? { ...payload, assignee: member.full_name } : payload)
   }
   return <form onSubmit={submit}>
     <div className="form-grid">

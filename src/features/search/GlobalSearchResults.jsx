@@ -4,8 +4,8 @@ import { api } from '../../services/api'
 import { useLanguage } from '../../services/language'
 import '../../styles/global-search.css'
 
-const kinds={project:{label:'Projet',icon:FolderKanban,view:'dashboard'},task:{label:'Activité',icon:CheckSquare2,view:'tasks'},backlog:{label:'Backlog',icon:FileText,view:'scrum',subtab:'backlog'},risk:{label:'Risque',icon:ShieldAlert,view:'risks'},action:{label:'Action',icon:CheckSquare2,view:'actions'},decision:{label:'Décision',icon:Gavel,view:'governance'},meeting:{label:'Réunion',icon:Users,view:'meetings'},supplier:{label:'Fournisseur',icon:Truck,view:'suppliers'}}
-const kindLabelsEn={project:'Project',task:'Task',backlog:'Backlog',risk:'Risk',action:'Action',decision:'Decision',meeting:'Meeting',supplier:'Supplier'}
+const kinds={project:{label:'Projet',icon:FolderKanban,view:'dashboard'},document:{label:'Documentation',icon:FileText,view:'documentation'},task:{label:'Activité',icon:CheckSquare2,view:'tasks'},backlog:{label:'Backlog',icon:FileText,view:'scrum',subtab:'backlog'},risk:{label:'Risque',icon:ShieldAlert,view:'risks'},action:{label:'Action',icon:CheckSquare2,view:'actions'},decision:{label:'Décision',icon:Gavel,view:'governance'},meeting:{label:'Réunion',icon:Users,view:'meetings'},supplier:{label:'Fournisseur',icon:Truck,view:'suppliers'}}
+const kindLabelsEn={project:'Project',document:'Documentation',task:'Task',backlog:'Backlog',risk:'Risk',action:'Action',decision:'Decision',meeting:'Meeting',supplier:'Supplier'}
 
 export default function GlobalSearchResults({query,onSelect,onClose}){
   const [language]=useLanguage(),en=language==='en'

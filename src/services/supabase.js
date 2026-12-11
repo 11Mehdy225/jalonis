@@ -63,8 +63,14 @@ export const cloudAuth = {
     if (!Number(data)) throw new Error('Cette invitation a expiré ou a déjà été utilisée.')
     return data
   },
-  acceptLegalDocuments: async (version=LEGAL_VERSION) => {
-    const { data, error } = await supabase.rpc('accept_legal_documents',{p_terms_version:version,p_sales_version:version,p_privacy_version:version,p_method:'invitation-checkbox'})
+  legalAcceptanceStatus: async (version=LEGAL_VERSION) => {
+    const { data, error } = await supabase.from('legal_acceptances').select('document_type,document_version').eq('document_version',version)
+    if(error)throw error
+    const accepted=new Set((data||[]).map(item=>item.document_type))
+    return {current:['terms','sales','privacy'].every(type=>accepted.has(type)),accepted:[...accepted],version}
+  },
+  acceptLegalDocuments: async (version=LEGAL_VERSION,method='account-checkbox') => {
+    const { data, error } = await supabase.rpc('accept_legal_documents',{p_terms_version:version,p_sales_version:version,p_privacy_version:version,p_method:method})
     if(error)throw error
     return data
   },

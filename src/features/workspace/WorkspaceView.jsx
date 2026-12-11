@@ -1,11 +1,12 @@
-import { useEffect, useState } from 'react'
-import { BadgeCheck, BellRing, Building2, CalendarClock, Check, CircleCheck, Clock3, Gauge, Landmark, Mail, MessageCircle, ReceiptText, ShieldCheck, TicketPercent, Trash2, UserPlus, Users, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArchiveRestore, BadgeCheck, BellRing, Building2, CalendarClock, Check, CircleCheck, Clock3, Download, Gauge, KeyRound, Landmark, LockKeyhole, Mail, MessageCircle, ReceiptText, ShieldCheck, TicketPercent, Trash2, Upload, UserPlus, Users, XCircle } from 'lucide-react'
 import { CustomerRefundPreparation } from '../billing/RefundPreparation'
+import { decryptWorkspaceArchive, encryptWorkspaceArchive, isEncryptedWorkspaceArchive } from '../../services/backupCrypto'
 
 const ROLES = ['Administrateur', 'Chef de projet', 'Scrum Master', 'Product Owner', 'Membre', 'Observateur', 'Fournisseur externe']
 const PREFERENCE_DEFAULTS = { phone: '', notify_in_app: true, notify_email: true, notify_whatsapp: false, notify_assignments: true, notify_status_changes: true, notify_comments: true, daily_digest: true, quiet_start: '20:00', quiet_end: '07:00' }
 
-export default function WorkspaceView({ data, canManage=false, canInvite=false, onRename, onInvite, onRemove, onUpdateRole, onUpdatePreferences, onCheckout, onRedeemPromotion, onManualPayment, onReviewPayment }) {
+export default function WorkspaceView({ data, canManage=false, canInvite=false, onRename, onInvite, onRemove, onUpdateRole, onUpdatePreferences, onCheckout, onRedeemPromotion, onManualPayment, onReviewPayment, onExportWorkspace, onRestoreWorkspace }) {
   const [name, setName] = useState(data?.workspace?.name || '')
   const [accountType, setAccountType] = useState(data?.workspace?.account_type || 'Personnel')
   const [saved, setSaved] = useState(false)
@@ -27,6 +28,7 @@ export default function WorkspaceView({ data, canManage=false, canInvite=false, 
       </form>
       <div className="workspace-kpis"><span><b>{data.members.length}</b>Membres</span><span><b>{active}</b>Actifs</span><span><b>{pending}</b>Invitations</span><span><b>{data.workspace.subscription_plan || 'Découverte'}</b>{data.workspace.subscription_status || 'Local'}</span></div>
     </section>
+    {canManage&&onExportWorkspace&&onRestoreWorkspace&&<WorkspaceRecovery workspace={data.workspace} onExport={onExportWorkspace} onRestore={onRestoreWorkspace}/>}
     <SubscriptionOverview data={data} canManage={canManage} onCheckout={onCheckout} onRedeemPromotion={onRedeemPromotion} onManualPayment={onManualPayment}/>
     <CustomerRefundPreparation transactions={data.billing_transactions||[]} requests={data.refund_requests||[]} subscription={data.subscription||{}} canManage={canManage}/>
     {data.is_platform_admin&&<ManualPaymentAdmin rows={data.platform_payment_requests||[]} onReview={onReviewPayment}/>}
@@ -46,6 +48,18 @@ export default function WorkspaceView({ data, canManage=false, canInvite=false, 
     <NotificationPreferences user={data.current_user} onSave={onUpdatePreferences}/>
     <section className="workspace-note"><ShieldCheck size={18}/><div><b>Accès contrôlés par rôle</b><p>Chaque membre dispose uniquement des actions autorisées par son rôle. Les observateurs et fournisseurs externes restent en lecture seule.</p></div></section>
   </div>
+}
+
+function WorkspaceRecovery({workspace,onExport,onRestore}){
+  const inputRef=useRef(null)
+  const [exportPassword,setExportPassword]=useState(''),[restorePassword,setRestorePassword]=useState(''),[pending,setPending]=useState(null)
+  const [confirmed,setConfirmed]=useState(false),[busy,setBusy]=useState(''),[message,setMessage]=useState(''),[error,setError]=useState('')
+  const slug=String(workspace?.name||'espace').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-|-$/g,'').toLowerCase()
+  const save=(name,content)=>{const url=URL.createObjectURL(new Blob([content],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+  const exportArchive=async()=>{try{setBusy('export');setError('');setMessage('');const archive=await onExport();const envelope=await encryptWorkspaceArchive(archive,exportPassword);save(`${slug}-espace-kavelyo.kavelyo`,JSON.stringify(envelope));setExportPassword('');setMessage('Sauvegarde chiffrée téléchargée. Conservez son mot de passe séparément.')}catch(reason){setError(reason.message||'Impossible de créer la sauvegarde.')}finally{setBusy('')}}
+  const selectArchive=async event=>{try{setError('');setMessage('');const file=event.target.files?.[0];if(!file)return;const envelope=JSON.parse(await file.text());if(!isEncryptedWorkspaceArchive(envelope))throw new Error('Choisissez une sauvegarde chiffrée complète d’espace Kavelyo.');setPending({name:file.name,envelope});setRestorePassword('');setConfirmed(false)}catch(reason){setPending(null);setError(reason.message||'Impossible de lire cette sauvegarde.')}finally{event.target.value=''}}
+  const restoreArchive=async()=>{try{setBusy('restore');setError('');const archive=await decryptWorkspaceArchive(pending.envelope,restorePassword);const result=await onRestore(archive);setPending(null);setRestorePassword('');setConfirmed(false);setMessage(`Nouvel espace restauré : ${result.projects} projet(s). ${result.members_to_reinvite} membre(s) restent à réinviter.`)}catch(reason){setError(reason.message||'Impossible de restaurer cette sauvegarde.')}finally{setBusy('')}}
+  return <section className="card workspace-recovery"><header><span><LockKeyhole size={21}/></span><div><small>CONTINUITÉ</small><h3>Sauvegarde complète de l’espace</h3><p>Projets et registres sont chiffrés en AES-256. La facturation et les secrets sont exclus ; les pièces jointes sont inventoriées.</p></div></header><div className="workspace-recovery-grid"><label><b>Créer une sauvegarde</b><span><KeyRound size={15}/><input type="password" minLength="12" autoComplete="new-password" value={exportPassword} onChange={event=>setExportPassword(event.target.value)} placeholder="Mot de passe · 12 caractères min."/></span><button className="btn ghost" disabled={busy||exportPassword.length<12} onClick={exportArchive}><Download size={16}/>{busy==='export'?'Préparation…':'Télécharger l’espace'}</button></label><div><b>Restaurer sans écraser</b><p>La restauration crée toujours un nouvel espace. Les membres devront être réinvités.</p><button className="btn ghost" disabled={Boolean(busy)} onClick={()=>inputRef.current?.click()}><Upload size={16}/>Choisir une sauvegarde</button><input ref={inputRef} type="file" accept=".kavelyo,application/json" hidden onChange={selectArchive}/></div></div>{pending&&<div className="workspace-restore-panel"><div><ArchiveRestore size={20}/><span><b>{pending.name}</b><small>Un nouvel espace indépendant sera créé.</small></span></div><input type="password" autoComplete="current-password" value={restorePassword} onChange={event=>setRestorePassword(event.target.value)} placeholder="Mot de passe de la sauvegarde"/><label><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/><span>Je confirme la création d’un nouvel espace, sans remplacement des données actuelles.</span></label><div><button className="btn ghost" disabled={Boolean(busy)} onClick={()=>setPending(null)}>Annuler</button><button className="btn primary" disabled={busy||!restorePassword||!confirmed} onClick={restoreArchive}><ArchiveRestore size={16}/>{busy==='restore'?'Restauration…':'Créer l’espace restauré'}</button></div></div>}{message&&<p className="workspace-recovery-message success" role="status">{message}</p>}{error&&<p className="workspace-recovery-message error" role="alert">{error}</p>}</section>
 }
 
 function SubscriptionOverview({ data, canManage, onCheckout, onRedeemPromotion, onManualPayment }) {

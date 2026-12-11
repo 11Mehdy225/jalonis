@@ -34,15 +34,27 @@
   z-index: 1000;
   top: 10px;
   left: 10px;
-  padding: 11px 15px;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
   border-radius: 9px;
   background: #fff;
   color: #25205e;
   font-weight: 750;
   box-shadow: 0 8px 28px #0003;
-  transform: translateY(-150%);
 }
-.skip-link:focus { transform: translateY(0); }
+.skip-link:focus-visible {
+  width: auto;
+  height: auto;
+  padding: 11px 15px;
+  margin: 0;
+  overflow: visible;
+  clip-path: none;
+}
 #main-content:focus { outline: 0; }
 
 .view-loading {
