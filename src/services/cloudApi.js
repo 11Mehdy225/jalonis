@@ -407,6 +407,29 @@ export const cloudApi = {
     touch: async(pageId,favorite=null)=>{unwrap(await supabase.rpc('touch_document_page',{p_page_id:pageId,p_favorite:favorite}));return {page_id:pageId,is_favorite:favorite,last_viewed_at:new Date().toISOString()}},
     acquireLock: async pageId=>{const rows=unwrap(await supabase.rpc('acquire_document_edit_lock',{p_page_id:pageId}));return Array.isArray(rows)?rows[0]:rows},
     releaseLock: async pageId=>{unwrap(await supabase.rpc('release_document_edit_lock',{p_page_id:pageId}));return {page_id:pageId}},
+    initializeCollaboration: async(pageId,snapshot)=>{const rows=unwrap(await supabase.rpc('initialize_document_collaboration',{p_page_id:pageId,p_snapshot:snapshot}));return Array.isArray(rows)?rows[0]:rows},
+    syncCollaboration: async(pageId,afterSequence=0)=>{const rows=unwrap(await supabase.rpc('sync_document_collaboration',{p_page_id:pageId,p_after_sequence:afterSequence}));return Array.isArray(rows)?rows[0]:rows},
+    appendCollaborationUpdate: async(pageId,updateId,updateData)=>{const rows=unwrap(await supabase.rpc('append_document_collaboration_update',{p_page_id:pageId,p_update_id:updateId,p_update_data:updateData}));return Array.isArray(rows)?rows[0]:rows},
+    compactCollaboration: async(pageId,snapshot,upToSequence,content)=>unwrap(await supabase.rpc('compact_document_collaboration',{p_page_id:pageId,p_snapshot:snapshot,p_up_to_sequence:upToSequence,p_content:content})),
+    openCollaborationChannel: (pageId,user,{onUpdate,onPresence,onStatus}={})=>{
+      const channel=supabase.channel(`document:${pageId}`,{config:{private:true,presence:{key:user.id}}})
+      const publishPresence=()=>onPresence?.(Object.values(channel.presenceState()||{}).flat().reduce((rows,item)=>{
+        if(item?.user_id&&!rows.some(row=>row.user_id===item.user_id))rows.push(item)
+        return rows
+      },[]))
+      channel.on('broadcast',{event:'yjs-update'},payload=>onUpdate?.(payload.payload))
+      channel.on('presence',{event:'sync'},publishPresence)
+      channel.on('presence',{event:'join'},publishPresence)
+      channel.on('presence',{event:'leave'},publishPresence)
+      channel.subscribe(status=>{
+        onStatus?.(status)
+        if(status==='SUBSCRIBED')channel.track({user_id:user.id,full_name:user.full_name||user.email||'Membre',role:user.role||'Membre',online_at:new Date().toISOString()})
+      })
+      return {
+        send:update=>channel.send({type:'broadcast',event:'yjs-update',payload:update}),
+        close:()=>supabase.removeChannel(channel),
+      }
+    },
     refreshAlerts: async projectId=>unwrap(await supabase.rpc('refresh_document_alerts',{p_project_id:projectId})),
     removePage: async pageId=>{
       const attachments=unwrap(await supabase.from('attachments').select('id,stored_path').eq('entity_type','document_pages').eq('entity_id',pageId))

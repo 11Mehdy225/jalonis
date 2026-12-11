@@ -4,17 +4,19 @@
 .app-error button { border: 0; background: transparent; color: inherit; font-size: 18px; }
 .app-notice{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;padding:11px 14px;border:1px solid #bfe9dc;border-radius:9px;background:#ebf8f3;color:#247c66;font-size:12px}.app-notice button{border:0;background:transparent;color:inherit;font-size:18px}
 .workspace-page { display: flex; flex-direction: column; gap: 16px; max-width: 1100px; }
-.workspace-summary { display: grid; grid-template-columns: 54px 1fr auto; gap: 17px; align-items: center; }
+.workspace-summary { display: grid; grid-template-columns: 54px minmax(0,1fr); gap: 17px; align-items: center; padding:20px; }
 .workspace-mark { width: 54px; height: 54px; border-radius: 15px; background: #eeedff; color: #554de0; display: grid; place-items: center; }
-.workspace-summary form > label { display: block; font-size:12px; font-weight: 700; color: #687086; margin-bottom: 6px; }
-.workspace-summary form > div { display: flex; gap: 8px; }
-.workspace-summary input { width: min(420px, 100%); border: 1px solid #dfe3eb; border-radius: 8px; padding: 9px 11px; color: #202940; outline: 0; }
-.workspace-summary select { border: 1px solid #dfe3eb; border-radius: 8px; padding: 9px 11px; color: #202940; background: #fff; outline: 0; }
+.workspace-summary form{min-width:0}.workspace-summary-fields{display:grid;grid-template-columns:minmax(220px,1fr) minmax(150px,.45fr) auto;gap:10px;align-items:end}.workspace-summary-fields label{display:grid;gap:6px;min-width:0}.workspace-summary-fields label>span{font-size:12px;font-weight:700;color:#687086}
+.workspace-summary input { width:100%; min-width:0; height:42px; border: 1px solid #dfe3eb; border-radius: 10px; padding: 0 12px; color: #202940; background:#fff; outline: 0; }
+.workspace-summary select { width:100%; min-width:0; height:42px; border: 1px solid #dfe3eb; border-radius: 10px; padding: 0 36px 0 12px; color: #202940; background-color:#fff; outline: 0; }
+.workspace-summary-fields .btn{height:42px;justify-content:center;white-space:nowrap}
 .workspace-summary input:focus { border-color: #7770ea; box-shadow: 0 0 0 3px #efeeff; }
 .workspace-summary form small { display: block; color: #8c93a4; font-size:12px; margin-top: 6px; }
-.workspace-kpis { display: flex; gap: 9px; }
-.workspace-kpis span { min-width: 75px; padding: 10px; border: 1px solid #eceef3; border-radius: 9px; text-align: center; color: #8a91a3; font-size:12px; text-transform: uppercase; }
-.workspace-kpis b { display: block; color: #242c42; font-size: 18px; margin-bottom: 2px; }
+.workspace-kpis { grid-column:1/-1; display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-top:3px }
+.workspace-kpis span { min-width:0; padding:11px 12px; border:1px solid #eceef3;border-radius:10px;background:#fafbfc;text-align:left;color:#8a91a3;font-size:11px;text-transform:uppercase;letter-spacing:.03em }
+.workspace-kpis b { display:block;color:#242c42;font-size:17px;line-height:1.15;margin-bottom:3px;text-transform:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap }
+.workspace-plan-kpi{grid-column:auto}
+.app-shell.dark .workspace-summary input,.app-shell.dark .workspace-summary select{background:#252831;border-color:#3c414d;color:#f0f2f7}.app-shell.dark .workspace-summary input:disabled,.app-shell.dark .workspace-summary select:disabled{opacity:1;color:#d7dae3}.app-shell.dark .workspace-summary-fields label>span{color:#aeb5c5}.app-shell.dark .workspace-kpis span{background:#232730;border-color:#353b48;color:#9da5b7}.app-shell.dark .workspace-kpis b{color:#f0f2f7}
 .workspace-recovery { padding: 0; overflow: hidden; }
 .workspace-recovery > header { display: flex; align-items: center; gap: 12px; padding: 18px 19px; border-bottom: 1px solid #edf0f4; }
 .workspace-recovery > header > span { width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 12px; background: #eeedff; color: #5750da; }
@@ -182,13 +184,13 @@
 @media (max-width: 1050px) { .settings-layout { grid-template-columns: 1fr; } }
 
 @media (max-width: 1200px) {
-  .workspace-summary { grid-template-columns: 54px 1fr; }
-  .workspace-kpis { grid-column: 1 / -1; }
+  .workspace-summary { grid-template-columns: 54px minmax(0,1fr); }
   .members-row { grid-template-columns: 2fr 1.2fr .7fr 1fr 28px; }
   .preference-grid { grid-template-columns: 1fr; }.whatsapp-consent { grid-template-columns: 28px 1fr; }.whatsapp-consent input,.whatsapp-consent p { grid-column: 2; }.quiet-hours { grid-template-columns: 28px 1fr; }.quiet-hours label { grid-column: 2; justify-content: flex-start; }
   .plan-grid { grid-template-columns: repeat(2,1fr); }
   .manual-admin-card article { grid-template-columns: 1fr auto; }.manual-admin-card article input { grid-column: 1/-1; }.manual-admin-card article button { justify-content: center; }
 }
+@media (max-width:700px){.workspace-summary{grid-template-columns:44px minmax(0,1fr);gap:12px;padding:16px}.workspace-summary .workspace-mark{width:44px;height:44px;border-radius:12px;align-self:start}.workspace-summary form{grid-column:1/-1}.workspace-summary-fields{grid-template-columns:1fr 1fr}.workspace-summary-fields label:first-child{grid-column:1/-1}.workspace-summary-fields .btn{grid-column:1/-1}.workspace-summary form small{margin-top:9px;line-height:1.45}.workspace-kpis{grid-template-columns:1fr 1fr;gap:7px}.workspace-kpis span{padding:10px}.workspace-plan-kpi{grid-column:auto}.workspace-kpis b{font-size:15px}}
 @media (max-width: 700px) { .manual-payment-grid,.deposit-details { grid-template-columns: 1fr; }.deposit-details p { grid-column: 1; } }
 @media (max-width: 700px) { .workspace-recovery-grid,.workspace-restore-panel { grid-template-columns: 1fr; }.workspace-restore-panel > label,.workspace-restore-panel > div:last-child { grid-column: 1; }.workspace-restore-panel > div:last-child { flex-direction: column-reverse; }.workspace-restore-panel > div:last-child .btn { width: 100%; justify-content: center; } }
 @media (max-width:700px){.promotion-redemption{grid-template-columns:38px 1fr}.promotion-redemption form{grid-column:1/-1}.promotion-redemption input{width:100%;flex:1}}

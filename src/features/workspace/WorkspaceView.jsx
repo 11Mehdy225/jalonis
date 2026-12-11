@@ -22,11 +22,10 @@ export default function WorkspaceView({ data, canManage=false, canInvite=false, 
     <section className="workspace-summary card">
       <div className="workspace-mark"><Building2 size={24}/></div>
       <form onSubmit={saveName}>
-        <label>Nom de l’espace de travail</label>
-        <div><input disabled={!canManage} value={name} onChange={event => setName(event.target.value)} required/><select disabled={!canManage} value={accountType} onChange={event => setAccountType(event.target.value)}><option>Personnel</option><option>Organisation</option></select>{canManage&&<button className="btn primary">Enregistrer</button>}</div>
+        <div className="workspace-summary-fields"><label><span>Nom de l’espace</span><input disabled={!canManage} value={name} onChange={event => setName(event.target.value)} required/></label><label><span>Type d’espace</span><select disabled={!canManage} value={accountType} onChange={event => setAccountType(event.target.value)}><option>Personnel</option><option>Organisation</option></select></label>{canManage&&<button className="btn primary">{saved?<><Check size={16}/>Enregistré</>:'Enregistrer'}</button>}</div>
         <small>{saved ? 'Nom enregistré' : 'Cet espace regroupe les projets et les membres de votre organisation.'}</small>
       </form>
-      <div className="workspace-kpis"><span><b>{data.members.length}</b>Membres</span><span><b>{active}</b>Actifs</span><span><b>{pending}</b>Invitations</span><span><b>{data.workspace.subscription_plan || 'Découverte'}</b>{data.workspace.subscription_status || 'Local'}</span></div>
+      <div className="workspace-kpis"><span><b>{data.members.length}</b>Membres</span><span><b>{active}</b>Actifs</span><span><b>{pending}</b>Invitations</span><span className="workspace-plan-kpi"><b>{data.workspace.subscription_plan || 'Découverte'}</b>{data.workspace.subscription_status || 'Local'}</span></div>
     </section>
     {canManage&&onExportWorkspace&&onRestoreWorkspace&&<WorkspaceRecovery workspace={data.workspace} onExport={onExportWorkspace} onRestore={onRestoreWorkspace}/>}
     <SubscriptionOverview data={data} canManage={canManage} onCheckout={onCheckout} onRedeemPromotion={onRedeemPromotion} onManualPayment={onManualPayment}/>

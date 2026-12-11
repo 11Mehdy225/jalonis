@@ -37,7 +37,7 @@ test('le dossier documentaire reste fluide et cohérent',async({page},testInfo)=
   await expect(title).toBeVisible()
   await title.fill('Plan de recette')
   await page.getByRole('textbox',{name:'Contenu de la page'}).fill('## Objectif\n\n- [ ] Vérifier les parcours essentiels')
-  await expect(page.getByText('Enregistré',{exact:true}).first()).toBeVisible({timeout:10_000})
+  await expect(page.getByText(/Coédition · \d+ en ligne/).first()).toBeVisible({timeout:10_000})
   await expect(page.getByText('Journal documentaire',{exact:true})).toBeVisible()
   await expect(page.getByText('Page créée',{exact:true})).toBeVisible()
 

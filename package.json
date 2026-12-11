@@ -40,6 +40,7 @@
     "test:productivity": "node scripts/check-productivity-workflows.mjs",
     "test:productivity-suite": "node scripts/check-productivity-suite.mjs",
     "test:documentation": "node scripts/check-documentation.mjs",
+    "test:coediting": "node scripts/check-document-coediting.mjs",
     "test:documentation:e2e": "playwright test tests/e2e/documentation.spec.js",
     "test:documentation:release": "npm run test:documentation && npm run build:web && npm run test:documentation:e2e",
     "test:language": "node scripts/check-language-preference.mjs",
@@ -47,7 +48,7 @@
     "test:jira": "node scripts/check-jira-import.mjs",
     "test:release": "node scripts/check-release-readiness.mjs",
     "test:motion": "node scripts/check-motion-system.mjs",
-    "test": "npm run test:permissions && npm run test:project-access && npm run test:isolation && npm run test:collaboration && npm run test:billing && npm run test:refunds && npm run test:subscription && npm run test:commercial && npm run test:security && npm run test:impact && npm run test:scrum-events && npm run test:observability && npm run test:backups && npm run test:operations && npm run test:project-deletion && npm run test:productivity && npm run test:productivity-suite && npm run test:documentation && npm run test:language && npm run test:onboarding && npm run test:jira && npm run test:motion && npm run test:release && npm run supabase:check"
+    "test": "npm run test:permissions && npm run test:project-access && npm run test:isolation && npm run test:collaboration && npm run test:billing && npm run test:refunds && npm run test:subscription && npm run test:commercial && npm run test:security && npm run test:impact && npm run test:scrum-events && npm run test:observability && npm run test:backups && npm run test:operations && npm run test:project-deletion && npm run test:productivity && npm run test:productivity-suite && npm run test:documentation && npm run test:coediting && npm run test:language && npm run test:onboarding && npm run test:jira && npm run test:motion && npm run test:release && npm run supabase:check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.1",
@@ -58,7 +59,9 @@
     "pptxgenjs": "^4.0.1",
     "react": "latest",
     "react-dom": "latest",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "y-indexeddb": "^9.0.12",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
