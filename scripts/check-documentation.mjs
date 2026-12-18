@@ -3,6 +3,7 @@ import fs from 'node:fs'
 
 const read=path=>fs.readFileSync(new URL(`../${path}`,import.meta.url),'utf8')
 const migration=read('supabase/migrations/202612100001_project_documentation.sql')
+const apiGrants=read('supabase/migrations/202612180002_documentation_api_grants.sql')
 const component=read('src/features/documentation/DocumentationCenter.jsx')
 const app=read('src/App.jsx')
 const cloud=read('src/services/cloudApi.js')
@@ -20,9 +21,13 @@ for(const table of ['document_pages','document_versions','document_links','docum
   assert(cloud.includes(`'${table}'`),`Écoute temps réel absente : ${table}`)
   assert(local.includes(`${table}: []`),`Mode aperçu absent : ${table}`)
 }
+for(const table of ['document_pages','document_versions','document_links','document_reviews','document_templates','document_page_permissions','document_audit_log','document_user_state','document_edit_locks','document_collaboration_states','document_collaboration_updates'])assert(apiGrants.includes(`public.${table}`),`Droit API documentaire absent : ${table}`)
+assert(apiGrants.includes('from anon, authenticated'),'Révocation explicite des droits documentaires absente.')
+assert(apiGrants.includes('grant select,insert,update,delete on public.document_pages to authenticated'),'Création de page non exposée aux utilisateurs authentifiés.')
 for(const capability of ['capture_document_page_version','document_search','document_library','document_user_state','touch_document_page','document_edit_locks','acquire_document_edit_lock','release_document_edit_lock','document_page_permissions','can_read_document_page','can_user_read_document_page','can_edit_document_page','can_validate_document_page','can_read_workspace_file','notifications_document_aware_select','anchor_text','resolved_at','can_access_project','can_write_project','replica identity full','audit_document_change','refresh_document_alerts','document_reviews_version_fk','validate_document_page_hierarchy','validate_document_child_project','validate_document_link_target','validate_document_polymorphic_project','cleanup_document_links_for_entity','cleanup_document_page_indirect_relations','visuals/document_pages'])assert(migration.includes(capability),`Protection documentaire absente : ${capability}`)
 for(const capability of ['Dossier projet','Suivi documentaire','sans responsable','à actualiser','liens cassés','Déposer à la racine','Accès à la page','Tout le projet','Accès restreint','Pages documentaires','Lien cassé','Sous-page','Historique des versions','Comparer deux versions','Commenter la sélection','Coédition hors ligne','brouillon local','Éléments reliés','Discussion de la page','Synchronisation…','Relecture et validation','Télécharger en Markdown','Imprimer ou enregistrer en PDF','Importer des documents','Dupliquer','Afficher les archives','Créer un modèle depuis cette page','Journal documentaire','Exporter le dossier documentaire','application/pdf','mammoth/mammoth.browser','pdfjs-dist'])assert(component.includes(capability),`Parcours documentaire absent : ${capability}`)
 for(const capability of ['Base de connaissances','Tous les projets','Pages actives','Favoris','Récents','onTouch'])assert(knowledge.includes(capability),`Base de connaissances absente : ${capability}`)
+for(const capability of ['knowledge-filter-select','Filtrer par projet','Filtrer par statut','ChevronDown'])assert(knowledge.includes(capability),`Sélecteur de la base de connaissances non harmonisé : ${capability}`)
 for(const capability of ['ACCÈS RAPIDE','Documentation du projet','Base de connaissances','Récents','Favoris','À valider','onOpenProject'])assert(knowledgeQuick.includes(capability),`Accès documentaire rapide absent : ${capability}`)
 for(const capability of ['anchor_text','mentioned_user_ids','Résoudre','Rouvrir','resolved_at'])assert(discussion.includes(capability),`Collaboration documentaire absente : ${capability}`)
 assert(component.includes('setTimeout(async()=>')&&component.includes('900'),'Enregistrement automatique absent.')
