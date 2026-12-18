@@ -1,4 +1,4 @@
-import { AtSign, Bell, CheckCheck, CircleAlert, MessageSquareText, UserRoundCheck, Workflow, X } from 'lucide-react'
+import { AtSign, Bell, CheckCheck, CircleAlert, GitBranch, MessageSquareText, UserRoundCheck, Workflow, X } from 'lucide-react'
 
 const iconFor = type => {
   if (type === 'platform.incident') return CircleAlert
@@ -6,6 +6,7 @@ const iconFor = type => {
   if (type === 'mention.created') return AtSign
   if (type === 'assignment.changed') return UserRoundCheck
   if (type === 'risk.critical') return CircleAlert
+  if (type === 'schedule.critical_path_changed') return GitBranch
   return Workflow
 }
 

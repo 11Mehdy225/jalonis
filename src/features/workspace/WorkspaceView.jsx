@@ -136,7 +136,7 @@ function NotificationPreferences({ user, onSave }) {
   const choices = [
     ['notify_in_app','Dans Kavelyo','Cloche, compteur et centre de notifications.'],
     ['notify_assignments','Affectations','Quand une tâche ou une story m’est attribuée.'],
-    ['notify_status_changes','Changements de statut','Passage en cours, en revue, terminé ou bloqué.'],
+    ['notify_status_changes','Statuts et planning critique','Changements de statut, de date finale ou de chemin critique.'],
     ['notify_comments','Messages et mentions','Nouveaux commentaires et mentions avec @.'],
     ['daily_digest','Résumé quotidien','Priorités, retards, réunions et risques du jour.'],
     ['notify_email','E-mail','Affectations, changements, mentions et résumé quotidien.'],

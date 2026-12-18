@@ -27,6 +27,7 @@ import './styles/motion.css'
 import { cloudAuth, isCloudConfigured } from './services/supabase'
 import { MfaSettingsCard } from './features/auth/MfaSecurity'
 import { permissionsFor } from './services/permissions'
+import { analyseSchedule, scheduleChange } from './services/scheduleEngine'
 import { LANGUAGE_OPTIONS, copy, localeFor, useLanguage } from './services/language'
 import { LayoutDashboard, FolderKanban, FileText, BookOpen, Library, CalendarRange, CalendarDays, List, Columns3, Users, ShieldAlert, AlertTriangle, MessageSquareText, Settings, Plus, Search, Bell, ChevronRight, ChevronLeft, CircleDollarSign, Clock3, Target, HardDrive, MoreHorizontal, Trash2, ArrowUpRight, Database, CheckCircle2, Truck, Building2, Share2, Moon, Sun, ChartNoAxesGantt, ClipboardList, ImagePlus, Palette, Gavel, FileDown, Diamond, Sparkles, Menu, X, Shield, Workflow, LogOut, LockKeyhole, ListChecks, Grid2X2, Copy, Repeat2, ListTree } from 'lucide-react'
 
@@ -68,6 +69,7 @@ const moduleAllowed=(methodology,view)=>methodology==='Scrum'?view!=='tasks':met
 
 const ENTITY_TYPES=['tasks','task_dependencies','work_calendars','risks','team','meetings','sprints','scrum_events','scrum_event_entries','backlog_items','attachments','suppliers','procurements','supplier_quotes','supplier_contracts','supplier_evaluations','supplier_documents','comments','activities','notifications','checklist_items','sprint_snapshots','time_entries','cost_entries','change_requests','issues','decisions','stakeholders','raci_assignments','conflicts','communication_plans','custom_fields','custom_field_values','project_links','action_items','document_pages','document_versions','document_links','document_reviews','document_templates','document_page_permissions','document_audit_log']
 const REALTIME_SERVICE_TABLES=new Set(['automation_rules','report_schedules'])
+const SCHEDULE_ENTITY_TYPES=new Set(['tasks','task_dependencies','work_calendars'])
 const ENTITY_LABELS={tasks:'Tâche',task_dependencies:'Dépendance',work_calendars:'Calendrier de travail',risks:'Risque',team:'Membre',meetings:'Réunion',sprints:'Sprint',scrum_events:'Événement Scrum',scrum_event_entries:'Contribution Daily',backlog_items:'Élément du backlog',suppliers:'Fournisseur',procurements:'Demande fournisseur',supplier_quotes:'Devis',supplier_contracts:'Contrat',comments:'Message',time_entries:'Temps saisi',cost_entries:'Coût',change_requests:'Demande de changement',issues:'Problème',decisions:'Décision',stakeholders:'Partie prenante',raci_assignments:'Attribution RACI',conflicts:'Conflit',communication_plans:'Communication',custom_fields:'Champ personnalisé',custom_field_values:'Valeur personnalisée',project_links:'Liaison d’impact',action_items:'Action',document_pages:'Page documentaire',document_versions:'Version documentaire',document_links:'Liaison documentaire',document_reviews:'Validation documentaire',document_templates:'Modèle documentaire',document_page_permissions:'Accès documentaire',document_audit_log:'Événement documentaire'}
 const emptyEntities=()=>Object.fromEntries(ENTITY_TYPES.map(type=>[type,[]]))
 
@@ -251,9 +253,44 @@ export default function App() {
     const eventEnabled=!preferenceKey||preferences[preferenceKey]===undefined||Boolean(Number(preferences[preferenceKey]))
     if(notify&&inAppEnabled&&eventEnabled)await api.entities.create('notifications',{project_id:projectId,recipient_id:recipientId||workspace?.current_user?.id,event_type:eventType,entity_type:entityType,entity_id:entityId,title,body:description,is_read:false})
   }
+  function scheduleSnapshot(source=entities){return analyseSchedule(source.tasks||[],source.task_dependencies||[],source.work_calendars?.[0]||null)}
+  function scheduleAfterMutation(type,item,mode){
+    const source={...entities}
+    if(!SCHEDULE_ENTITY_TYPES.has(type))return source
+    const rows=[...(source[type]||[])]
+    if(mode==='add')rows.push(item)
+    else if(mode==='update')source[type]=rows.map(row=>row.id===item.id?item:row)
+    else source[type]=rows.filter(row=>row.id!==item.id)
+    if(mode==='add')source[type]=rows
+    return source
+  }
+  async function notifyScheduleChange(before,type,item,mode){
+    if(!before||!SCHEDULE_ENTITY_TYPES.has(type))return
+    const after=scheduleSnapshot(scheduleAfterMutation(type,item,mode)),change=scheduleChange(before,after)
+    if(!change)return
+    const byId=new Map(after.tasks.map(task=>[task.id,task])),entered=change.entered.map(id=>byId.get(id)?.title).filter(Boolean)
+    const parts=[]
+    if(change.finishShift>0)parts.push(`La fin prévisionnelle recule de ${change.finishShift} jour${change.finishShift>1?'s':''}.`)
+    if(change.finishShift<0)parts.push(`La fin prévisionnelle avance de ${Math.abs(change.finishShift)} jour${Math.abs(change.finishShift)>1?'s':''}.`)
+    if(entered.length)parts.push(`${entered.slice(0,3).join(', ')} ${entered.length>1?'deviennent critiques':'devient critique'}.`)
+    if(change.left.length)parts.push(`${change.left.length} activité${change.left.length>1?'s quittent':' quitte'} le chemin critique.`)
+    const description=parts.join(' '),eventType='schedule.critical_path_changed',actorName=workspace?.current_user?.full_name||'Chef de projet'
+    await api.entities.create('activities',{project_id:activeId,event_type:eventType,entity_type:'projects',entity_id:activeId,title:'Chemin critique modifié',description,actor_name:actorName})
+    const accessManagers=new Set((projectAccess?.members||[]).filter(access=>access.access_role==='manager').map(access=>access.user_id))
+    const candidates=[...(workspace?.members||[]),workspace?.current_user].filter(Boolean),seen=new Set()
+    const managers=candidates.filter(member=>{
+      if(!member.id||seen.has(member.id)||member.invitation||member.membership_status==='Invitation en attente')return false
+      seen.add(member.id)
+      const allowed=['Propriétaire','Administrateur','Chef de projet'].includes(member.role)||accessManagers.has(member.id)
+      const inApp=member.notify_in_app===undefined||Boolean(Number(member.notify_in_app)),planning=member.notify_status_changes===undefined||Boolean(Number(member.notify_status_changes))
+      return allowed&&inApp&&planning
+    })
+    for(const manager of managers)await api.entities.create('notifications',{project_id:activeId,recipient_id:manager.id,event_type:eventType,entity_type:'projects',entity_id:activeId,title:'Chemin critique modifié',body:description,is_read:false})
+  }
   async function addEntity(type,data){
     if(type==='comments'?!permissions.comment:!permissions.editProject)return deny(type==='comments'?'Votre rôle ne permet pas de publier un message.':'Votre rôle dispose uniquement d’un accès en lecture.')
     const payload=type==='comments'?{...data,author_id:data.author_id||workspace?.current_user?.id}:data
+    const scheduleBefore=SCHEDULE_ENTITY_TYPES.has(type)?scheduleSnapshot():null
     setSyncState('saving')
     let item
     try{item=await api.entities.create(type,{...payload,project_id:activeId})}catch(reason){setSyncState('error');setError(reason.message||'Impossible de créer cet élément.');throw reason}
@@ -271,6 +308,7 @@ export default function App() {
       const page=entities.document_pages.find(row=>row.id===item.page_id)
       await api.entities.create('notifications',{project_id:activeId,recipient_id:item.reviewer_id,event_type:'document.review_requested',entity_type:'document_pages',entity_id:item.page_id,title:'Document à valider',body:`La page « ${page?.title||'Sans titre'} » vous a été confiée pour validation.`,is_read:false})
     }
+    await notifyScheduleChange(scheduleBefore,type,item,'add')
     if(!['activities','notifications','attachments','checklist_items','sprint_snapshots','custom_field_values'].includes(type)){
       const isComment=type==='comments', label=ENTITY_LABELS[type]||'Élément', name=item.title||item.name||item.body?.slice(0,55)||label
       await recordEvent({eventType:isComment?'comment.created':`${type}.created`,entityType:isComment?(item.entity_type||'project'):type,entityId:isComment?(item.entity_id||item.id):item.id,title:isComment?'Nouveau message dans le projet':`${label} créé`,description:isComment?`${item.author_name||'Un membre'} : ${item.body}`:name,notify:!isComment&&['tasks','risks','backlog_items'].includes(type)})
@@ -297,6 +335,7 @@ export default function App() {
   async function removeEntity(type,id){
     if(!permissions.deleteProjectContent)return deny('Seuls les responsables du projet peuvent supprimer cet élément.')
     const previous=entities[type]?.find(item=>item.id===id)
+    const scheduleBefore=SCHEDULE_ENTITY_TYPES.has(type)?scheduleSnapshot():null
     const displayName=previous?.title||previous?.name||ENTITY_LABELS[type]||'cet élément'
     if(!window.confirm(`Supprimer définitivement « ${displayName} » ?`))return false
     setSyncState('saving')
@@ -307,11 +346,13 @@ export default function App() {
     setEntities(current=>({...current,[type]:(current[type]||[]).filter(item=>item.id!==id)}))
     setSyncState('saved');window.setTimeout(()=>setSyncState(current=>current==='saved'?'idle':current),1600)
     if(previous&&!['activities','notifications','comments','attachments','checklist_items','sprint_snapshots','custom_field_values'].includes(type))await recordEvent({eventType:`${type}.deleted`,entityType:type,entityId:id,title:`${ENTITY_LABELS[type]||'Élément'} supprimé`,description:previous.title||previous.name||'',notify:false})
-    await Promise.all([reloadProjectTable(type,activeId),reloadProjectTable('activities',activeId),...(['document_pages','document_page_permissions'].includes(type)?[reloadProjectTable('document_audit_log',activeId)]:[])]);await loadProjects(false);setNotice(`${ENTITY_LABELS[type]||'Élément'} supprimé.`);return true
+    await notifyScheduleChange(scheduleBefore,type,previous,'remove')
+    await Promise.all([reloadProjectTable(type,activeId),reloadProjectTable('activities',activeId),reloadProjectTable('notifications',activeId),...(['document_pages','document_page_permissions'].includes(type)?[reloadProjectTable('document_audit_log',activeId)]:[])]);await loadProjects(false);setNotice(`${ENTITY_LABELS[type]||'Élément'} supprimé.`);return true
   }
   async function updateEntity(type,id,data){
     if(!permissions.editProject)return deny('Votre rôle dispose uniquement d’un accès en lecture.')
     const previous=entities[type]?.find(item=>item.id===id)
+    const scheduleBefore=SCHEDULE_ENTITY_TYPES.has(type)?scheduleSnapshot():null
     setSyncState('saving')
     let item
     try{item=await api.entities.update(type,id,data)}catch(reason){setSyncState('error');setError(reason.message||'Impossible d’enregistrer cette modification.');throw reason}
@@ -329,6 +370,7 @@ export default function App() {
     if(previous&&type==='comments'&&data.resolved_at!==undefined&&!previous.resolved_at&&item.resolved_at&&item.author_id&&item.author_id!==workspace?.current_user?.id){
       await api.entities.create('notifications',{project_id:activeId,recipient_id:item.author_id,event_type:'document.comment_resolved',entity_type:item.entity_type||'document_pages',entity_id:item.entity_id,title:'Discussion résolue',body:`La discussion « ${String(item.anchor_text||item.body||'').slice(0,120)} » a été marquée comme résolue.`,is_read:false})
     }
+    await notifyScheduleChange(scheduleBefore,type,item,'update')
       if(previous&&!recorded&&!['notifications','activities','comments','checklist_items','sprint_snapshots','custom_field_values','document_pages','document_versions','document_links','document_reviews'].includes(type))await recordEvent({eventType:`${type}.updated`,entityType:type,entityId:id,title:`${ENTITY_LABELS[type]||'Élément'} mis à jour`,description:name,notify:false})
     if(type==='backlog_items'){
       const nextItems=entities.backlog_items.map(row=>row.id===id?item:row)
