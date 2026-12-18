@@ -393,7 +393,25 @@ export default function App() {
   }
   async function saveCustomValue(fieldId,entityType,entityId,value){const existing=entities.custom_field_values.find(row=>row.field_id===fieldId&&row.entity_type===entityType&&row.entity_id===entityId);return existing?updateEntity('custom_field_values',existing.id,{value_text:String(value??'')}):addEntity('custom_field_values',{field_id:fieldId,entity_type:entityType,entity_id:entityId,value_text:String(value??'')})}
   async function updateCharter(data){if(!permissions.manageProject)return deny('Votre rôle ne permet pas de modifier les informations du projet.');await api.projects.update(activeId,data);await recordEvent({eventType:'project.updated',entityType:'projects',entityId:activeId,title:'Informations du projet mises à jour',description:data.name||active?.name,notify:false});await loadEntities(activeId);await loadProjects(false)}
-  async function attachMedia(entityType,entityId){if(!permissions.editProject)return deny('Votre rôle dispose uniquement d’un accès en lecture.');await api.media.attach({project_id:activeId,entity_type:entityType,entity_id:entityId});await loadEntities(activeId)}
+  async function attachMedia(entityType,entityId){
+    if(!permissions.editProject)return deny('Votre rôle dispose uniquement d’un accès en lecture.')
+    try{
+      setError('')
+      const added=await api.media.attach({project_id:activeId,entity_type:entityType,entity_id:entityId})
+      if(added.length){
+        await loadEntities(activeId)
+        setNotice(`${added.length} illustration${added.length>1?'s':''} ajoutée${added.length>1?'s':''}.`)
+      }
+      return added
+    }catch(reason){
+      const technical=String(reason?.message||'')
+      const message=/row-level security|permission denied/i.test(technical)
+        ? "L’image n’a pas pu être enregistrée. Vérifiez vos droits sur ce projet puis réessayez."
+        : technical||"Impossible d’ajouter cette image."
+      setError(message)
+      throw new Error(message)
+    }
+  }
   async function updateBranding(data){if(!permissions.manageProject)return deny('Votre rôle ne permet pas de personnaliser ce projet.');await api.projects.update(activeId,{theme_color:data.theme_color});if(data.upload_logo)await api.projects.uploadLogo(activeId);setModal(null);await loadProjects(false)}
   async function renameWorkspace(data){if(!permissions.manageWorkspace)return deny('Seuls le propriétaire et les administrateurs peuvent modifier cet espace.');setWorkspace(await api.workspace.update(data))}
   async function updateNotificationPreferences(data){
