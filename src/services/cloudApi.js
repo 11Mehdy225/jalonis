@@ -465,7 +465,14 @@ export const cloudApi = {
         return { ...attachment, url: signed.signedUrl }
       }))
     },
-    create: async (type, data) => unwrap(await supabase.from(type).insert(data).select().single()),
+    create: async (type, data) => {
+      if(type==='document_pages'){
+        const rows=unwrap(await supabase.rpc('create_document_page',{p_project_id:data.project_id,p_page:data}))
+        if(!rows?.[0])throw new Error('La page documentaire n’a pas pu être créée.')
+        return rows[0]
+      }
+      return unwrap(await supabase.from(type).insert(data).select().single())
+    },
     update: async (type, id, data) => unwrap(await supabase.from(type).update(data).eq('id', id).select().single()),
     remove: async (type, id) => { unwrap(await supabase.from(type).delete().eq('id', id)); return { ok: true } },
   },
