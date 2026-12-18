@@ -25,13 +25,13 @@ function applyTextChange(sharedText,nextValue){
 }
 
 export function useDocumentCollaboration({page,user,enabled,onContent}){
-  const [state,setState]=useState({status:'idle',people:[],error:''})
+  const [state,setState]=useState({status:'idle',people:[],error:'',ready:false})
   const sessionRef=useRef(null),contentRef=useRef(page?.content||'')
   contentRef.current=page?.content||contentRef.current
 
   useEffect(()=>{
-    if(!page?.id||!user?.id||!enabled||!api.documentation?.initializeCollaboration){sessionRef.current=null;setState({status:'idle',people:[],error:''});return}
-    let disposed=false,channel=null,persistence=null,compactTimer=null,syncTimer=null,flushing=false
+    if(!page?.id||!user?.id||!enabled||!api.documentation?.initializeCollaboration){sessionRef.current=null;setState({status:'idle',people:[],error:'',ready:true});return}
+    let disposed=false,channel=null,persistence=null,compactTimer=null,persistTimer=null,syncTimer=null,flushing=false,batchedUpdates=[]
     const doc=new Y.Doc(),sharedText=doc.getText('content')
     const candidate=new Y.Doc();candidate.getText('content').insert(0,String(page.content||''))
     let lastSequence=0
@@ -48,7 +48,7 @@ export function useDocumentCollaboration({page,user,enabled,onContent}){
           catch{remaining.push(row)}
         }
         writePending(page.id,remaining)
-        if(!remaining.length)setState(current=>({...current,status:'synced',error:''}))
+        if(!remaining.length)setState(current=>current.status==='synced'&&!current.error?current:{...current,status:'synced',error:''})
       }finally{flushing=false}
     }
     const scheduleCompact=()=>{
@@ -65,20 +65,30 @@ export function useDocumentCollaboration({page,user,enabled,onContent}){
         }catch(reason){if(!disposed)setState(current=>({...current,status:navigator.onLine?'error':'offline',error:reason.message||'Synchronisation différée.'}))}
       },1400)
     }
-    const persistUpdate=async update=>{
-      const row={id:crypto.randomUUID(),data:bytesToBase64(update)}
-      queueUpdate(row);setState(current=>({...current,status:navigator.onLine?'saving':'offline'}))
+    const persistUpdates=async updates=>{
+      if(!updates.length)return
+      const row={id:crypto.randomUUID(),data:bytesToBase64(Y.mergeUpdates(updates))}
+      queueUpdate(row)
+      setState(current=>{const status=navigator.onLine?'saving':'offline';return current.status===status?current:{...current,status}})
       await flushPending();scheduleCompact()
     }
+    const schedulePersist=update=>{
+      batchedUpdates.push(update)
+      const data=bytesToBase64(update),id=crypto.randomUUID()
+      channel?.send?.({id,data,user_id:user.id})?.catch?.(()=>{})
+      setState(current=>{const status=navigator.onLine?'saving':'offline';return current.status===status?current:{...current,status}})
+      clearTimeout(persistTimer)
+      persistTimer=setTimeout(()=>{const updates=batchedUpdates;batchedUpdates=[];persistUpdates(updates).catch(()=>{})},260)
+    }
     const handleUpdate=(update,origin)=>{
+      if(origin===LOCAL_ORIGIN){schedulePersist(update);return}
       notify()
-      if(origin===LOCAL_ORIGIN)persistUpdate(update)
     }
     const synchronize=async()=>{await flushPending();const fresh=await api.documentation.syncCollaboration(page.id,0);if(fresh?.snapshot)Y.applyUpdate(doc,base64ToBytes(fresh.snapshot),REMOTE_ORIGIN);for(const update of fresh?.updates||[]){Y.applyUpdate(doc,base64ToBytes(update.update_data),REMOTE_ORIGIN);lastSequence=Math.max(lastSequence,Number(update.sequence||0))}lastSequence=Math.max(lastSequence,Number(fresh?.snapshot_sequence||0));notify()}
 
     ;(async()=>{
       try{
-        setState({status:'connecting',people:[],error:''})
+        setState({status:'connecting',people:[],error:'',ready:false})
         const initialized=await api.documentation.initializeCollaboration(page.id,bytesToBase64(Y.encodeStateAsUpdate(candidate)))
         if(disposed)return
         Y.applyUpdate(doc,base64ToBytes(initialized.snapshot),REMOTE_ORIGIN)
@@ -96,16 +106,17 @@ export function useDocumentCollaboration({page,user,enabled,onContent}){
         await persistence.whenSynced
         if(disposed)return
         const offlineDifference=Y.encodeStateAsUpdate(doc,serverVector)
-        if(offlineDifference.length>2)await persistUpdate(offlineDifference)
+        if(offlineDifference.length>2)await persistUpdates([offlineDifference])
         sessionRef.current={replaceContent:value=>applyTextChange(sharedText,value),getContent:()=>sharedText.toString()}
+        setState(current=>({...current,ready:true,status:navigator.onLine?'synced':'offline',error:''}))
         syncTimer=setInterval(()=>synchronize().catch(()=>{}),30000)
-      }catch(reason){if(!disposed)setState({status:navigator.onLine?'error':'offline',people:[],error:reason.message||'Impossible de démarrer la coédition.'})}
+      }catch(reason){if(!disposed)setState({status:navigator.onLine?'error':'offline',people:[],error:reason.message||'Impossible de démarrer la coédition.',ready:false})}
     })()
 
     const online=()=>{setState(current=>({...current,status:'connecting'}));synchronize().then(scheduleCompact).catch(()=>{})}
     const offline=()=>setState(current=>({...current,status:'offline'}))
     window.addEventListener('online',online);window.addEventListener('offline',offline)
-    return()=>{disposed=true;clearTimeout(compactTimer);clearInterval(syncTimer);window.removeEventListener('online',online);window.removeEventListener('offline',offline);doc.off('update',handleUpdate);channel?.close?.();persistence?.destroy?.();doc.destroy();candidate.destroy();sessionRef.current=null}
+    return()=>{if(batchedUpdates.length)queueUpdate({id:crypto.randomUUID(),data:bytesToBase64(Y.mergeUpdates(batchedUpdates))});disposed=true;clearTimeout(compactTimer);clearTimeout(persistTimer);clearInterval(syncTimer);window.removeEventListener('online',online);window.removeEventListener('offline',offline);doc.off('update',handleUpdate);channel?.close?.();persistence?.destroy?.();doc.destroy();candidate.destroy();sessionRef.current=null}
   },[page?.id,user?.id,enabled])
 
   return {state,replaceContent:value=>sessionRef.current?.replaceContent(value),getContent:()=>sessionRef.current?.getContent()||contentRef.current}

@@ -98,7 +98,7 @@ export default function DocumentationCenter({project,pages=[],versions=[],links=
   const canValidatePage=Boolean(canEdit&&selected&&(selected.access_mode!=='restricted'||isProjectManager||selected.owner_id===currentUser?.id||userPermission==='validate'))
   const canEditRow=page=>Boolean(canEdit&&(page.access_mode!=='restricted'||isProjectManager||page.owner_id===currentUser?.id||page.created_by===currentUser?.id||['edit','validate'].includes((entities.document_page_permissions||[]).find(row=>row.page_id===page.id&&row.user_id===currentUser?.id)?.permission)))
   const collaboration=useDocumentCollaboration({page:selected,user:currentUser,enabled:Boolean(selected),onContent:content=>setDraft(current=>current.content===content?current:{...current,content})})
-  const pageEditable=canEditPage&&!['connecting','error'].includes(collaboration.state.status)
+  const pageEditable=canEditPage&&collaboration.state.ready
   const backupKey=selected?.id?`kavelyo:document-draft:${currentUser?.id||'local'}:${selected.id}`:''
   const fromVersion=pageVersions.find(version=>String(version.id)===compareFrom),toVersion=pageVersions.find(version=>String(version.id)===compareTo)
   const comparison=useMemo(()=>compareLines(fromVersion?.content,toVersion?.content),[fromVersion?.content,toVersion?.content])
